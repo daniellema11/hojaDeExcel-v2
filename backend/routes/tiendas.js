@@ -5,6 +5,13 @@ const { verificarToken, verificarAdmin } = require('../middleware/auth');
 const db = require('../config/database');
 const router = express.Router();
 
+function asegurarTienda(req, res, next) {
+    if (!req.usuario || req.usuario.tipo !== 'tienda') {
+        return res.status(403).json({ error: 'Solo disponible para tiendas' });
+    }
+    next();
+}
+
 // 📋 OBTENER TODAS LAS TIENDAS (para filtros/selectores - requiere auth)
 router.get('/', verificarToken, async (req, res) => {
     try {
@@ -18,6 +25,106 @@ router.get('/', verificarToken, async (req, res) => {
     } catch (error) {
         console.error('Error obteniendo tiendas:', error);
         res.status(500).json({ error: 'Error obteniendo tiendas' });
+    }
+});
+
+// 👤 PERFIL DE TIENDA (tienda autenticada)
+router.get('/mi-perfil', verificarToken, asegurarTienda, async (req, res) => {
+    try {
+        const result = await db.query(`
+            SELECT id, cedula_nit, nombre_representante, telefono, nombre_comercial,
+                   correo, estado, fecha_registro, ultimo_acceso
+            FROM usuario_tienda
+            WHERE id = $1
+        `, [req.usuario.id]);
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Tienda no encontrada' });
+        }
+
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error obteniendo perfil tienda:', error);
+        res.status(500).json({ error: 'Error interno del servidor' });
+    }
+});
+
+// 🔒 CAMBIAR CONTRASENA (tienda autenticada)
+router.put('/mi-perfil/password', verificarToken, asegurarTienda, async (req, res) => {
+    try {
+        const { password_actual, nueva_password } = req.body;
+
+        if (!nueva_password) {
+            return res.status(400).json({ error: 'La nueva contrasena es requerida' });
+        }
+
+        const result = await db.query(`
+            SELECT password_hash, password_temporal
+            FROM usuario_tienda
+            WHERE id = $1
+        `, [req.usuario.id]);
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Tienda no encontrada' });
+        }
+
+        if (!result.rows[0].password_temporal && !password_actual) {
+            return res.status(400).json({ error: 'Debes ingresar la contrasena actual' });
+        }
+
+        if (password_actual) {
+            const valido = await bcrypt.compare(password_actual, result.rows[0].password_hash);
+            if (!valido) {
+                return res.status(400).json({ error: 'Contrasena actual incorrecta' });
+            }
+        }
+
+        const passwordHash = await bcrypt.hash(nueva_password, 10);
+
+        await db.query(`
+            UPDATE usuario_tienda
+            SET password_hash = $1,
+                password_temporal = false,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $2
+        `, [passwordHash, req.usuario.id]);
+
+        res.json({ mensaje: 'Contrasena actualizada' });
+    } catch (error) {
+        console.error('Error cambiando contrasena tienda:', error);
+        res.status(500).json({ error: 'Error interno del servidor' });
+    }
+});
+
+// 🔑 RESET CONTRASENA TIENDA (admin)
+router.post('/:id/reset-password', verificarToken, verificarAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { password_temporal } = req.body;
+
+        if (!password_temporal || String(password_temporal).trim().length < 6) {
+            return res.status(400).json({ error: 'La contrasena temporal debe tener al menos 6 caracteres' });
+        }
+
+        const passwordHash = await bcrypt.hash(String(password_temporal).trim(), 10);
+
+        const result = await db.query(`
+            UPDATE usuario_tienda
+            SET password_hash = $1,
+                password_temporal = true,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $2
+            RETURNING id, correo, nombre_comercial
+        `, [passwordHash, id]);
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Tienda no encontrada' });
+        }
+
+        res.json({ mensaje: 'Contrasena temporal asignada', tienda: result.rows[0] });
+    } catch (error) {
+        console.error('Error reset password tienda:', error);
+        res.status(500).json({ error: 'Error interno del servidor' });
     }
 });
 

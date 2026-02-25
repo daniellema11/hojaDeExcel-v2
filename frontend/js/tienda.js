@@ -14,6 +14,7 @@ class TiendaManager {
             ventas_hoy: 0,
             recaudo_hoy: 0
         };
+        this.requiereCambioPassword = false;
         
         // Paginación - Cargar preferencia (mínimo 20, máximo 100, default 20)
         this.paginaActual = 1;
@@ -47,6 +48,9 @@ class TiendaManager {
         
         // Verificar mensajes del admin
         await this.verificarMensajesAdmin();
+
+        // Forzar cambio de contraseña si aplica
+        this.verificarCambioPassword();
     }
     
     verificarAutenticacion() {
@@ -61,6 +65,9 @@ class TiendaManager {
         
         try {
             this.sesionActual = JSON.parse(sesion);
+
+            this.requiereCambioPassword = this.sesionActual.requiere_cambio_password === true ||
+                this.sesionActual.usuario?.requiere_cambio_password === true;
             
             if (this.sesionActual.tipo !== 'tienda') {
                 console.error('❌ Usuario no es una tienda');
@@ -188,6 +195,10 @@ class TiendaManager {
         const btnNuevoPedido = document.getElementById('btnNuevoPedido');
         const btnActualizarDatos = document.getElementById('btnActualizarDatos');
         const btnLimpiarFiltros = document.getElementById('btnLimpiarFiltros');
+        const btnPerfilTienda = document.getElementById('btnPerfilTienda');
+        const cerrarModalPerfilTiendaX = document.getElementById('cerrarModalPerfilTiendaX');
+        const btnCerrarPerfilTienda = document.getElementById('btnCerrarPerfilTienda');
+        const btnGuardarPasswordTienda = document.getElementById('btnGuardarPasswordTienda');
         
         if (btnCerrarSesion) {
             btnCerrarSesion.addEventListener('click', () => {
@@ -207,6 +218,22 @@ class TiendaManager {
         
         if (btnActualizarDatos) {
             btnActualizarDatos.addEventListener('click', () => this.actualizarDatos());
+        }
+
+        if (btnPerfilTienda) {
+            btnPerfilTienda.addEventListener('click', () => this.abrirPerfilTienda());
+        }
+
+        if (cerrarModalPerfilTiendaX) {
+            cerrarModalPerfilTiendaX.addEventListener('click', () => this.cerrarPerfilTienda());
+        }
+
+        if (btnCerrarPerfilTienda) {
+            btnCerrarPerfilTienda.addEventListener('click', () => this.cerrarPerfilTienda());
+        }
+
+        if (btnGuardarPasswordTienda) {
+            btnGuardarPasswordTienda.addEventListener('click', () => this.cambiarPasswordTienda());
         }
         
         if (btnLimpiarFiltros) {
@@ -652,7 +679,6 @@ class TiendaManager {
             devuelta: 0,
             devolucion: 0,
             cancelado: 0,
-            'cobro-domi': 0,
             pagado: 0,
             solucionado: 0,
             total: this.pedidos.length
@@ -676,7 +702,6 @@ class TiendaManager {
         document.getElementById('devueltaCount').textContent = conteos.devuelta;
         document.getElementById('devolucionCount').textContent = conteos.devolucion;
         document.getElementById('canceladoCount').textContent = conteos.cancelado;
-        document.getElementById('cobroDomiCount').textContent = conteos['cobro-domi'];
         document.getElementById('pagadoCount').textContent = conteos.pagado;
         document.getElementById('solucionadoCount').textContent = conteos.solucionado;
         document.getElementById('totalCount').textContent = conteos.total;
@@ -697,7 +722,6 @@ class TiendaManager {
         setPct('devueltaPct', conteos.devuelta);
         setPct('devolucionPct', conteos.devolucion);
         setPct('canceladoPct', conteos.cancelado);
-        setPct('cobroDomiPct', conteos['cobro-domi']);
         setPct('pagadoPct', conteos.pagado);
         setPct('solucionadoPct', conteos.solucionado);
         const totalPctEl = document.getElementById('totalPct');
@@ -1762,7 +1786,6 @@ class TiendaManager {
             'cancelado': 'Cancelado',
             'reparto': 'En Reparto',
             'novedad': 'Con Novedad',
-            'cobro-domi': 'Cobro Domi',
             'pagado': 'Pagado',
             'solucionado': 'Solucionado'
         };
@@ -3336,6 +3359,131 @@ class TiendaManager {
         const visor = document.getElementById('visorImagenAmpliada');
         if (visor) visor.remove();
     }
+
+    verificarCambioPassword() {
+        if (this.requiereCambioPassword) {
+            this.abrirPerfilTienda(true);
+        }
+    }
+
+    async abrirPerfilTienda(forzado = false) {
+        const modal = document.getElementById('modalPerfilTienda');
+        if (!modal) return;
+
+        await this.cargarPerfilTienda();
+
+        const datosBlock = document.getElementById('perfilDatosBlock');
+        const note = document.getElementById('perfilForzadoNote');
+        const actualGroup = document.getElementById('perfilPasswordActualGroup');
+        const cerrarX = document.getElementById('cerrarModalPerfilTiendaX');
+        const btnCerrar = document.getElementById('btnCerrarPerfilTienda');
+        if (forzado) {
+            if (cerrarX) cerrarX.style.display = 'none';
+            if (btnCerrar) btnCerrar.style.display = 'none';
+            if (datosBlock) datosBlock.style.display = 'none';
+            if (note) note.style.display = 'block';
+            if (actualGroup) actualGroup.style.display = 'none';
+        } else {
+            if (cerrarX) cerrarX.style.display = 'block';
+            if (btnCerrar) btnCerrar.style.display = 'inline-flex';
+            if (datosBlock) datosBlock.style.display = 'grid';
+            if (note) note.style.display = 'none';
+            if (actualGroup) actualGroup.style.display = 'block';
+        }
+
+        modal.style.display = 'block';
+    }
+
+    cerrarPerfilTienda() {
+        if (this.requiereCambioPassword) return;
+        const modal = document.getElementById('modalPerfilTienda');
+        if (modal) modal.style.display = 'none';
+    }
+
+    async cargarPerfilTienda() {
+        try {
+            const response = await fetch('http://localhost:3000/api/tiendas/mi-perfil', {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+
+            if (!response.ok) return;
+            const data = await response.json();
+
+            const nombreComercial = document.getElementById('perfilNombreComercial');
+            const representante = document.getElementById('perfilRepresentante');
+            const telefono = document.getElementById('perfilTelefono');
+            const nit = document.getElementById('perfilNit');
+            const correo = document.getElementById('perfilCorreo');
+
+            if (nombreComercial) nombreComercial.value = data.nombre_comercial || '';
+            if (representante) representante.value = data.nombre_representante || '';
+            if (telefono) telefono.value = data.telefono || '';
+            if (nit) nit.value = data.cedula_nit || '';
+            if (correo) correo.value = data.correo || '';
+        } catch (error) {
+            console.error('Error cargando perfil tienda:', error);
+        }
+    }
+
+    mostrarMensajePerfil(texto, tipo) {
+        const msg = document.getElementById('perfilPasswordMsg');
+        if (!msg) return;
+        msg.textContent = texto;
+        msg.style.display = 'block';
+        msg.style.color = tipo === 'error' ? '#dc2626' : '#16a34a';
+    }
+
+    async cambiarPasswordTienda() {
+        const actual = document.getElementById('perfilPasswordActual')?.value || '';
+        const nueva = document.getElementById('perfilPasswordNueva')?.value || '';
+        const confirmar = document.getElementById('perfilPasswordConfirmar')?.value || '';
+
+        if (!nueva || nueva.length < 6) {
+            this.mostrarMensajePerfil('La nueva contrasena debe tener al menos 6 caracteres', 'error');
+            return;
+        }
+
+        if (nueva !== confirmar) {
+            this.mostrarMensajePerfil('Las contrasenas no coinciden', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:3000/api/tiendas/mi-perfil/password', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                },
+                body: JSON.stringify({ password_actual: actual || null, nueva_password: nueva })
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                this.mostrarMensajePerfil('Contrasena actualizada', 'success');
+                this.requiereCambioPassword = false;
+                const actualInput = document.getElementById('perfilPasswordActual');
+                const nuevaInput = document.getElementById('perfilPasswordNueva');
+                const confirmarInput = document.getElementById('perfilPasswordConfirmar');
+                if (actualInput) actualInput.value = '';
+                if (nuevaInput) nuevaInput.value = '';
+                if (confirmarInput) confirmarInput.value = '';
+                if (this.sesionActual) {
+                    this.sesionActual.requiere_cambio_password = false;
+                    if (this.sesionActual.usuario) {
+                        this.sesionActual.usuario.requiere_cambio_password = false;
+                    }
+                    localStorage.setItem('sesionActual', JSON.stringify(this.sesionActual));
+                }
+                setTimeout(() => this.cerrarPerfilTienda(), 800);
+            } else {
+                this.mostrarMensajePerfil(data.error || 'No se pudo cambiar la contrasena', 'error');
+            }
+        } catch (error) {
+            console.error('Error cambiando contrasena:', error);
+            this.mostrarMensajePerfil('Error de conexion', 'error');
+        }
+    }
     
     // Verificar mensajes del administrador
     async verificarMensajesAdmin() {
@@ -3426,6 +3574,14 @@ class TiendaManager {
                 success: '#27ae60',
                 error: '#e74c3c'
             };
+            const imagenHtml = msg.imagen_url
+                ? `<div style="margin: 10px 0;">
+                        <img src="${msg.imagen_url}" alt="${msg.titulo || 'Mensaje'}" style="max-width: 100%; border-radius: 8px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.12);" onclick="tiendaManager.ampliarImagenCompleta('${msg.imagen_url}', '${(msg.titulo || 'Mensaje').replace(/'/g, '')}')">
+                   </div>`
+                : '';
+            const textoHtml = msg.mensaje
+                ? `<p style="margin: 0 0 10px 0; color: #636e72; line-height: 1.5;">${msg.mensaje}</p>`
+                : '';
             
             return `
                 <div style="background: ${colores[msg.tipo] || '#3498db'}15; border-left: 4px solid ${colores[msg.tipo] || '#3498db'}; padding: 15px; margin-bottom: 15px; border-radius: 0 8px 8px 0;">
@@ -3433,7 +3589,8 @@ class TiendaManager {
                         <i class="fas ${iconos[msg.tipo] || 'fa-info-circle'}" style="color: ${colores[msg.tipo] || '#3498db'}; font-size: 24px; margin-top: 3px;"></i>
                         <div style="flex: 1;">
                             <h4 style="margin: 0 0 8px 0; color: #2d3436; font-size: 1.1rem;">${msg.titulo || 'Mensaje del Administrador'}</h4>
-                            <p style="margin: 0 0 10px 0; color: #636e72; line-height: 1.5;">${msg.mensaje}</p>
+                            ${textoHtml}
+                            ${imagenHtml}
                             <small style="color: #b2bec3;">Publicado: ${new Date(msg.fecha_inicio || msg.fecha_creacion).toLocaleDateString('es-CO')}</small>
                         </div>
                     </div>

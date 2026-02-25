@@ -7,6 +7,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const loginBtn = document.getElementById('loginBtn');
     const errorMessage = document.getElementById('errorMessage');
     const successMessage = document.getElementById('successMessage');
+    const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+    const forgotModal = document.getElementById('forgotPasswordModal');
+    const forgotClose = document.getElementById('forgotPasswordClose');
+    const forgotCancel = document.getElementById('forgotCancel');
+    const forgotSubmit = document.getElementById('forgotSubmit');
+    const forgotEmail = document.getElementById('forgotEmail');
+    const forgotError = document.getElementById('forgotError');
+    const forgotSuccess = document.getElementById('forgotSuccess');
 
     // Verificar sesión existente - DESACTIVADO para ir siempre al login primero
     // checkExistingSession();
@@ -105,6 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     esAdmin: data.user.esAdmin,
                     nombre: data.user.nombre,
                     tipo: data.tipo || data.user.tipo || 'admin',
+                    requiere_cambio_password: data.user.requiere_cambio_password === true,
                     timestamp: Date.now()
                 };
 
@@ -230,5 +239,82 @@ document.addEventListener('DOMContentLoaded', function() {
     function hideMessages() {
         errorMessage.style.display = 'none';
         successMessage.style.display = 'none';
+    }
+
+    function mostrarForgotModal() {
+        if (!forgotModal) return;
+        forgotModal.style.display = 'flex';
+        if (forgotEmail) {
+            forgotEmail.value = '';
+            forgotEmail.focus();
+        }
+        if (forgotError) forgotError.style.display = 'none';
+        if (forgotSuccess) forgotSuccess.style.display = 'none';
+    }
+
+    function cerrarForgotModal() {
+        if (forgotModal) forgotModal.style.display = 'none';
+    }
+
+    async function enviarForgotPassword() {
+        if (!forgotEmail) return;
+        const email = forgotEmail.value.trim();
+
+        if (!email) {
+            if (forgotError) {
+                forgotError.textContent = 'Ingresa tu correo';
+                forgotError.style.display = 'block';
+            }
+            return;
+        }
+
+        if (forgotError) forgotError.style.display = 'none';
+        if (forgotSuccess) forgotSuccess.style.display = 'none';
+
+        try {
+            const response = await fetch('http://localhost:3000/api/auth/forgot-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                if (forgotSuccess) {
+                    forgotSuccess.textContent = data.message || 'Si el correo existe, enviaremos una contrasena temporal.';
+                    forgotSuccess.style.display = 'block';
+                }
+            } else if (forgotError) {
+                forgotError.textContent = data.error || 'No se pudo enviar el correo';
+                forgotError.style.display = 'block';
+            }
+        } catch (error) {
+            if (forgotError) {
+                forgotError.textContent = 'Error de conexion';
+                forgotError.style.display = 'block';
+            }
+        }
+    }
+
+    if (forgotPasswordLink) {
+        forgotPasswordLink.addEventListener('click', mostrarForgotModal);
+    }
+
+    if (forgotClose) {
+        forgotClose.addEventListener('click', cerrarForgotModal);
+    }
+
+    if (forgotCancel) {
+        forgotCancel.addEventListener('click', cerrarForgotModal);
+    }
+
+    if (forgotModal) {
+        forgotModal.addEventListener('click', (event) => {
+            if (event.target === forgotModal) cerrarForgotModal();
+        });
+    }
+
+    if (forgotSubmit) {
+        forgotSubmit.addEventListener('click', enviarForgotPassword);
     }
 });

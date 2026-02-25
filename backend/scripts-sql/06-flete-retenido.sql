@@ -26,7 +26,6 @@ CHECK (estado IN (
     'cancelado',     -- NUEVO: Pedido cancelado
     'reparto', 
     'novedad', 
-    'cobro-domi', 
     'pagado', 
     'solucionado'
 ));

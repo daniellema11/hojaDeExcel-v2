@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = 'logistica_ultima_milla_secret_2024';
+const JWT_SECRET = process.env.JWT_SECRET || 'logistica_ultima_milla_secret_2024';
 
 // Middleware de autenticación para rutas protegidas
 function verificarToken(req, res, next) {

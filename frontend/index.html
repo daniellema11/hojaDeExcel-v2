@@ -273,6 +273,71 @@
             color: #357ABD;
         }
 
+        .forgot-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .forgot-modal .modal-card {
+            background: white;
+            border-radius: 16px;
+            width: 92%;
+            max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .forgot-modal .modal-header {
+            background: linear-gradient(135deg, #4A90E2, #357ABD);
+            color: white;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .forgot-modal .modal-body {
+            padding: 20px 22px 10px;
+        }
+
+        .forgot-modal .modal-footer {
+            padding: 16px 22px 22px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4A90E2, #357ABD);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
         /* Mensajes */
         .message {
             padding: 12px;
@@ -399,10 +464,43 @@
                 Ingresar
             </button>
 
+            <div style="margin-top: 8px; text-align: center;">
+                <span class="forgot-password" id="forgotPasswordLink">¿Olvidaste tu contraseña?</span>
+            </div>
+
             <div class="message error-message" id="errorMessage"></div>
             <div class="message success-message" id="successMessage"></div>
         </form>
 
+    </div>
+
+    <div class="forgot-modal" id="forgotPasswordModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <strong>Recuperar contraseña</strong>
+                <button class="modal-close" id="forgotPasswordClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 14px; color: #6b7280; margin-bottom: 12px;">
+                    Te enviaremos una contraseña temporal al correo registrado.
+                </p>
+                <div class="form-group">
+                    <input
+                        type="email"
+                        id="forgotEmail"
+                        class="form-input"
+                        placeholder="Correo electrónico"
+                        autocomplete="email"
+                    >
+                </div>
+                <div class="message error-message" id="forgotError"></div>
+                <div class="message success-message" id="forgotSuccess"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="forgotCancel">Cancelar</button>
+                <button type="button" class="btn-primary" id="forgotSubmit">Enviar</button>
+            </div>
+        </div>
     </div>
 
     <script src="js/config.js"></script>

@@ -3,9 +3,19 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
+const { sendEmail } = require('../utils/email');
 
 const router = express.Router();
-const JWT_SECRET = 'logistica_ultima_milla_secret_2024'; // En producción usar variable de entorno
+const JWT_SECRET = process.env.JWT_SECRET || 'logistica_ultima_milla_secret_2024';
+
+function generarPasswordTemporal() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    let pwd = '';
+    for (let i = 0; i < 10; i++) {
+        pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return pwd;
+}
 
 // Middleware para verificar JWT
 const verifyToken = (req, res, next) => {
@@ -38,7 +48,7 @@ router.post('/login', async (req, res) => {
         
         // 1. Primero buscar en usuariosBodega (admin/bodegas)
         const resultBodega = await db.query(`
-            SELECT id, email, password_hash, nombre, id_ciudad, es_admin, activo
+            SELECT id, email, password_hash, nombre, id_ciudad, es_admin, activo, password_temporal
             FROM usuariosbodega 
             WHERE email = $1 AND activo = true
         `, [email]);
@@ -51,7 +61,7 @@ router.post('/login', async (req, res) => {
             // 2. Si no existe, buscar en usuario_tienda
             const resultTienda = await db.query(`
                 SELECT id, correo as email, password_hash, nombre_comercial as nombre, 
-                       cedula_nit, telefono, estado as activo
+                       cedula_nit, telefono, estado as activo, password_temporal
                 FROM usuario_tienda 
                 WHERE correo = $1 AND estado = true
             `, [email]);
@@ -122,8 +132,10 @@ router.post('/login', async (req, res) => {
             nombre: usuario.nombre,
             ciudad: ciudadNombre,
             esAdmin: tipoUsuario === 'admin',
+            es_admin: usuario.es_admin === true,
             tipo: tipoUsuario,
-            cedula_nit: usuario.cedula_nit || null // Solo para tiendas
+            cedula_nit: usuario.cedula_nit || null,
+            requiere_cambio_password: usuario.password_temporal === true
         }, JWT_SECRET, { expiresIn: '24h' });
         
         res.json({
@@ -136,8 +148,10 @@ router.post('/login', async (req, res) => {
                 nombre: usuario.nombre,
                 ciudad: ciudadNombre,
                 esAdmin: tipoUsuario === 'admin',
+                es_admin: usuario.es_admin === true,
                 tipo: tipoUsuario,
-                cedula_nit: usuario.cedula_nit || null
+                cedula_nit: usuario.cedula_nit || null,
+                requiere_cambio_password: usuario.password_temporal === true
             }
         });
         
@@ -158,6 +172,69 @@ router.post('/verify', verifyToken, (req, res) => {
 // POST /api/auth/logout - Cerrar sesión (opcional, el JWT expira automáticamente)
 router.post('/logout', verifyToken, (req, res) => {
     res.json({ success: true, message: 'Sesión cerrada' });
+});
+
+// POST /api/auth/forgot-password - Recuperar contraseña por correo
+router.post('/forgot-password', async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ error: 'Email requerido' });
+        }
+
+        let usuario = null;
+        let tabla = null;
+        let campoEmail = null;
+
+        const resultBodega = await db.query(`
+            SELECT id, email, nombre
+            FROM usuariosbodega
+            WHERE email = $1 AND activo = true
+        `, [email]);
+
+        if (resultBodega.rows.length > 0) {
+            usuario = resultBodega.rows[0];
+            tabla = 'usuariosbodega';
+            campoEmail = 'email';
+        } else {
+            const resultTienda = await db.query(`
+                SELECT id, correo as email, nombre_comercial as nombre
+                FROM usuario_tienda
+                WHERE correo = $1 AND estado = true
+            `, [email]);
+
+            if (resultTienda.rows.length > 0) {
+                usuario = resultTienda.rows[0];
+                tabla = 'usuario_tienda';
+                campoEmail = 'correo';
+            }
+        }
+
+        if (usuario) {
+            const tempPassword = generarPasswordTemporal();
+            const passwordHash = await bcrypt.hash(tempPassword, 10);
+
+            await db.query(`
+                UPDATE ${tabla}
+                SET password_hash = $1,
+                    password_temporal = true,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = $2
+            `, [passwordHash, usuario.id]);
+
+            const subject = 'Recuperacion de contrasena - Logistica';
+            const text = `Hola ${usuario.nombre || 'usuario'},\n\nTu nueva contrasena temporal es: ${tempPassword}\n\nTe recomendamos cambiarla al ingresar.`;
+            const html = `<p>Hola ${usuario.nombre || 'usuario'},</p><p>Tu nueva contrasena temporal es: <strong>${tempPassword}</strong></p><p>Te recomendamos cambiarla al ingresar.</p>`;
+
+            await sendEmail({ to: email, subject, text, html });
+        }
+
+        res.json({ success: true, message: 'Si el correo existe, enviaremos una contrasena temporal.' });
+    } catch (error) {
+        console.error('Error en forgot-password:', error);
+        res.status(500).json({ error: 'Error interno del servidor' });
+    }
 });
 
 // GET /api/auth/profile - Obtener perfil del usuario

@@ -1,36 +1,36 @@
-// 🚨 VERSIÓN: 2025-02-05-v2 - Dashboard Fix
-console.log('🚨🚨🚨 APP.JS CARGADO - VERSIÓN: 2025-02-05-v2 🚨🚨🚨');
+﻿//  VERSIN: 2025-02-05-v2 - Dashboard Fix
+console.log(' APP.JS CARGADO - VERSIN: 2025-02-05-v2 ');
 
-// 🎯 FUNCIÓN GLOBAL para editar tienda (disponible desde el HTML)
+//  FUNCIN GLOBAL para editar tienda (disponible desde el HTML)
 window.editarTienda = function(tiendaId) {
-    console.log('🛠️ FUNCIÓN EDITAR LLAMADA - ID:', tiendaId);
-    console.log('🗃️ window.tiendasData existe:', !!window.tiendasData);
-    console.log('🗃️ Contenido window.tiendasData:', window.tiendasData);
+    console.log(' FUNCIN EDITAR LLAMADA - ID:', tiendaId);
+    console.log(' window.tiendasData existe:', !!window.tiendasData);
+    console.log(' Contenido window.tiendasData:', window.tiendasData);
     
     try {
         const tienda = window.tiendasData ? window.tiendasData[tiendaId] : null;
         
-        console.log('🎯 Tienda encontrada:', tienda);
+        console.log(' Tienda encontrada:', tienda);
         
         if (!tienda) {
-            console.error('❌ No se encontró la tienda con ID:', tiendaId);
-            console.error('❌ IDs disponibles:', window.tiendasData ? Object.keys(window.tiendasData) : 'ninguno');
-            alert('Error: No se pudo cargar la información de la tienda');
+            console.error(' No se encontr la tienda con ID:', tiendaId);
+            console.error(' IDs disponibles:', window.tiendasData ? Object.keys(window.tiendasData) : 'ninguno');
+            alert('Error: No se pudo cargar la informacin de la tienda');
             return;
         }
         
-        console.log('📋 Datos de la tienda para editar:', tienda);
+        console.log(' Datos de la tienda para editar:', tienda);
         mostrarModalTienda(tienda);
     } catch (error) {
-        console.error('❌ Error en editarTienda:', error);
+        console.error(' Error en editarTienda:', error);
         alert('Error: ' + error.message);
     }
 };
 
-// Sistema de Gestión de Pedidos - Múltiples Bodegas
+// Sistema de Gestin de Pedidos - Mltiples Bodegas
 class PedidosManager {
     constructor() {
-        // Verificar autenticación antes de inicializar
+        // Verificar autenticacin antes de inicializar
         if (!this.verificarAutenticacion()) {
             return;
         }
@@ -39,9 +39,10 @@ class PedidosManager {
         this.pedidoEditando = null;
         this.sesionActual = this.obtenerSesionActual();
         // Si es admin, empezar en dashboard
-        this.bodegaActual = this.sesionActual.esAdmin ? 'dashboard' : this.sesionActual.ciudad;
+        const ciudadSesion = this.sesionActual.ciudad || this.sesionActual.usuario?.ciudad || '';
+        this.bodegaActual = this.sesionActual.esAdmin ? 'dashboard' : this.normalizarIdBodega(ciudadSesion);
         this.dashboardActivo = this.sesionActual.esAdmin; // Flag para mantener dashboard activo
-        this.bodegas = []; // Se cargará dinámicamente
+        this.bodegas = []; // Se cargar dinmicamente
         this.bodegasData = []; // Datos completos de bodegas
         this.ciudades = [];
         this.editandoCiudadId = null;
@@ -51,18 +52,21 @@ class PedidosManager {
         this.selectedPedidos = new Set(); // IDs de pedidos seleccionados
         this.cargandoPedidos = false;
         
-        // Variables de paginación
+        // Variables de paginacin
         this.paginaActual = 1;
-        // Cargar preferencia de registros por página (mínimo 20, máximo 100, default 20)
+        // Cargar preferencia de registros por pgina (mnimo 20, mximo 100, default 20)
         const savedPorPagina = parseInt(localStorage.getItem('adminPedidosPorPagina')) || 20;
         this.pedidosPorPagina = Math.max(20, Math.min(100, savedPorPagina));
         this.totalPaginas = 1;
-        this.pedidosActuales = []; // Pedidos después de filtrar
+        this.pedidosActuales = []; // Pedidos despus de filtrar
         this.liquidacionPendienteIds = [];
         this.liquidacionPedidos = [];
         this.liquidacionSeleccionados = new Set();
         this.liquidacionSoporte = null;
         this.pagosLiquidaciones = [];
+        this.imagenMensajeBase64 = null;
+        this.imagenMensajeNombre = null;
+        this.imagenMensajeCargando = false;
         
         // Limpiar datos previos para empezar limpio
         this.limpiarDatosLocales();
@@ -74,7 +78,7 @@ class PedidosManager {
     obtenerFechaActualColombia() {
         // Crear fecha local de Colombia directamente (sin UTC)
         const ahora = new Date();
-        const año = ahora.getFullYear();
+        const ao = ahora.getFullYear();
         const mes = (ahora.getMonth() + 1).toString().padStart(2, '0');
         const dia = ahora.getDate().toString().padStart(2, '0');
         const horas = ahora.getHours().toString().padStart(2, '0');
@@ -82,8 +86,8 @@ class PedidosManager {
         const segundos = ahora.getSeconds().toString().padStart(2, '0');
         const ms = ahora.getMilliseconds().toString().padStart(3, '0');
         
-        // Formato ISO SIN la Z - así se guarda como hora local en PostgreSQL
-        return `${año}-${mes}-${dia}T${horas}:${minutos}:${segundos}.${ms}`;
+        // Formato ISO SIN la Z - as se guarda como hora local en PostgreSQL
+        return `${ao}-${mes}-${dia}T${horas}:${minutos}:${segundos}.${ms}`;
     }
 
     // Formatear fecha para mostrar - SIN conversiones de zona horaria
@@ -102,31 +106,31 @@ class PedidosManager {
             const partes = fechaStr.match(/(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})/);
             if (!partes) return '';
             
-            const [, año, mes, dia, horas, minutos] = partes;
+            const [, ao, mes, dia, horas, minutos] = partes;
             
-            return `${dia}/${mes}/${año}, ${horas}:${minutos}`;
+            return `${dia}/${mes}/${ao}, ${horas}:${minutos}`;
         } catch (error) {
             return '';
         }
     }
 
     async init() {
-        console.log('🚀 INIT: Iniciando aplicación...');
+        console.log(' INIT: Iniciando aplicacin...');
         
         // Verificar si es admin para mostrar dashboard al inicio
         const esAdmin = this.sesionActual.esAdmin;
-        console.log('🚀 INIT: esAdmin =', esAdmin, 'bodegaActual inicial =', this.bodegaActual);
+        console.log(' INIT: esAdmin =', esAdmin, 'bodegaActual inicial =', this.bodegaActual);
         
         this.configurarInterfazUsuario();
         
-        // Configurar pestañas según tipo de usuario para evitar parpadeo
-        this.ocultarPestañasOtrasCiudades();
+        // Configurar pestaas segn tipo de usuario para evitar parpadeo
+        this.ocultarPestaasOtrasCiudades();
         
-        await this.cargarBodegas(); // Cargar bodegas dinámicamente primero
-        console.log('🚀 INIT: Después de cargarBodegas, bodegaActual =', this.bodegaActual);
+        await this.cargarBodegas(); // Cargar bodegas dinmicamente primero
+        console.log(' INIT: Despus de cargarBodegas, bodegaActual =', this.bodegaActual);
         
         await this.cargarPedidos(); // Esperar a que carguen los pedidos
-        console.log('🚀 INIT: Después de cargarPedidos, bodegaActual =', this.bodegaActual);
+        console.log(' INIT: Despus de cargarPedidos, bodegaActual =', this.bodegaActual);
         
         await this.cargarCiudades();
         this.actualizarOpcionesCiudades();
@@ -136,30 +140,30 @@ class PedidosManager {
         this.configurarEventosColores();
         this.configurarActualizacionAutomatica();
         
-        console.log('🚀 INIT: Configuración completa, mostrando vista inicial...');
+        console.log(' INIT: Configuracin completa, mostrando vista inicial...');
         
-        // Mostrar vista según tipo de usuario
+        // Mostrar vista segn tipo de usuario
         if (esAdmin) {
-            console.log('🚀 INIT: Es admin, mostrando Dashboard');
+            console.log(' INIT: Es admin, mostrando Dashboard');
             // Forzar dashboard para admin
             this.bodegaActual = 'dashboard';
             this.dashboardActivo = true;
             this.mostrarDashboard();
         } else {
             // Para usuarios de bodega, ir directo a su bodega
-            console.log('🚀 INIT: No es admin, mostrando bodega:', this.bodegaActual);
+            console.log(' INIT: No es admin, mostrando bodega:', this.bodegaActual);
             this.dashboardActivo = false;
             this.actualizarEstadisticas();
             this.renderizarTabla();
             this.actualizarBodegaActual();
         }
         
-        console.log('🚀 INIT: Finalizado, bodegaActual =', this.bodegaActual);
+        console.log(' INIT: Finalizado, bodegaActual =', this.bodegaActual);
     }
 
-    // 🧹 Función para limpiar todos los datos locales y empezar limpio
+    //  Funcin para limpiar todos los datos locales y empezar limpio
     limpiarDatosLocales() {
-        // Mantener solo la sesión del usuario, limpiar todo lo demás
+        // Mantener solo la sesin del usuario, limpiar todo lo dems
         const sesionActual = localStorage.getItem('sesionActual');
         
         // Limpiar localStorage relacionado con datos
@@ -168,15 +172,15 @@ class PedidosManager {
         localStorage.removeItem('bodegas');
         localStorage.removeItem('datosInicializados');
         
-        // Restaurar sesión si existía
+        // Restaurar sesin si exista
         if (sesionActual) {
             localStorage.setItem('sesionActual', sesionActual);
         }
         
-        console.log('🧹 Datos locales limpiados - App lista para empezar limpia');
+        console.log(' Datos locales limpiados - App lista para empezar limpia');
     }
 
-    // Función para cargar bodegas dinámicamente desde la base de datos
+    // Funcin para cargar bodegas dinmicamente desde la base de datos
     async cargarBodegas() {
         try {
             const response = await fetch('http://localhost:3000/api/bodegas', {
@@ -198,6 +202,26 @@ class PedidosManager {
                 
                 // Guardar datos completos de bodegas para referencia
                 this.bodegasData = bodegasActivas;
+
+                // Si es usuario de bodega y no tiene ciudad en sesion, inferirla por email
+                if (!this.sesionActual.esAdmin) {
+                    const ciudadSesion = this.sesionActual.ciudad || this.sesionActual.usuario?.ciudad || '';
+                    if (!ciudadSesion) {
+                        const emailSesion = (this.sesionActual.email || this.sesionActual.usuario?.email || '').toLowerCase();
+                        const bodegaPorEmail = this.bodegasData.find(b => (b.email || '').toLowerCase() === emailSesion);
+                        if (bodegaPorEmail && bodegaPorEmail.nombre) {
+                            const ciudadInferida = this.normalizarIdBodega(bodegaPorEmail.nombre);
+                            this.sesionActual.ciudad = ciudadInferida;
+                            if (!this.sesionActual.usuario) {
+                                this.sesionActual.usuario = { email: emailSesion, ciudad: ciudadInferida };
+                            } else {
+                                this.sesionActual.usuario.ciudad = ciudadInferida;
+                            }
+                            localStorage.setItem('sesionActual', JSON.stringify(this.sesionActual));
+                            this.bodegaActual = ciudadInferida;
+                        }
+                    }
+                }
                 
                 // Extraer identificadores de bodega usando NOMBRE (no prefijo) para coincidir con pedidos
                 this.bodegas = bodegasActivas
@@ -213,22 +237,22 @@ class PedidosManager {
                     .filter((id, index, array) => id && array.indexOf(id) === index)
                     .sort();
 
-                console.log('🏢 Bodegas cargadas dinámicamente:', this.bodegas);
-                console.log('📦 Datos completos de bodegas:', this.bodegasData);
+                console.log(' Bodegas cargadas dinmicamente:', this.bodegas);
+                console.log(' Datos completos de bodegas:', this.bodegasData);
 
-                // Regenerar las pestañas dinámicamente
+                // Regenerar las pestaas dinmicamente
                 this.regenerarPestanas();
 
-                // Si no hay bodega actual válida, usar la primera disponible (excepto para admin que inicia en dashboard)
+                // Si no hay bodega actual vlida, usar la primera disponible (excepto para admin que inicia en dashboard)
                 const esAdmin = this.sesionActual.esAdmin;
                 if (!esAdmin && !this.bodegas.includes(this.bodegaActual) && this.bodegas.length > 0) {
                     this.bodegaActual = this.bodegas[0];
-                    console.log('🏢 Bodega asignada para usuario no-admin:', this.bodegaActual);
+                    console.log(' Bodega asignada para usuario no-admin:', this.bodegaActual);
                 }
                 // Para admin, mantener dashboard
                 if (esAdmin && this.dashboardActivo) {
                     this.bodegaActual = 'dashboard';
-                    console.log('🏢 Admin mantiene dashboard activo');
+                    console.log(' Admin mantiene dashboard activo');
                 }
             } else {
                 console.error('Error al cargar bodegas:', response.statusText);
@@ -242,30 +266,32 @@ class PedidosManager {
         }
     }
 
-    // Función para regenerar pestañas dinámicamente
+    // Funcin para regenerar pestaas dinmicamente
     regenerarPestanas() {
         const tabsNav = document.getElementById('tabsNav');
         if (!tabsNav) {
-            console.warn('⚠️ No se encontró el contenedor de pestañas');
+            console.warn(' No se encontr el contenedor de pestaas');
             return;
         }
 
-        // Limpiar pestañas existentes
+        // Limpiar pestaas existentes
         tabsNav.innerHTML = '';
 
         // Verificar si es admin para marcar Dashboard como activo
         const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
         const esAdmin = usuario.es_admin || usuario.esAdmin;
 
-        // Agregar pestaña de Dashboard primero
-        const dashBtn = document.createElement('button');
-        dashBtn.className = 'tab-btn' + (esAdmin ? ' active' : '');
-        dashBtn.dataset.bodega = 'dashboard';
-        dashBtn.innerHTML = `<i class="fas fa-chart-line"></i> Dashboard`;
-        dashBtn.onclick = () => this.mostrarDashboard();
-        tabsNav.appendChild(dashBtn);
+        // Agregar pestana de Dashboard solo para admin
+        if (esAdmin) {
+            const dashBtn = document.createElement('button');
+            dashBtn.className = 'tab-btn active';
+            dashBtn.dataset.bodega = 'dashboard';
+            dashBtn.innerHTML = `<i class="fas fa-chart-line"></i> Dashboard`;
+            dashBtn.onclick = () => this.mostrarDashboard();
+            tabsNav.appendChild(dashBtn);
+        }
 
-        // Generar nueva pestaña para cada bodega
+        // Generar nueva pestaa para cada bodega
         this.bodegas.forEach((bodegaId, index) => {
             // Buscar datos completos de la bodega por nombre normalizado
             const bodegaData = this.bodegasData?.find(b => {
@@ -291,34 +317,34 @@ class PedidosManager {
         });
 
 
-        // Reconfigurar eventos después de regenerar
+        // Reconfigurar eventos despus de regenerar
         this.configurarEventosPestanas();
         
-        // Reaplicar autorizaciones de pestañas después de regenerar
+        // Reaplicar autorizaciones de pestaas despus de regenerar
         setTimeout(() => {
-this.ocultarPestañasOtrasCiudades();
+this.ocultarPestaasOtrasCiudades();
         }, 100);
     }
 
-    // Función helper para normalizar nombres de ciudad para mostrar
+    // Funcin helper para normalizar nombres de ciudad para mostrar
     normalizarNombreCiudad(ciudadNormalizada) {
         // Convertir de formato normalizado a formato de display
         const nombreMap = {
             'cali': 'Cali',
             'barranquilla': 'Barranquilla', 
-            'bogota': 'Bogotá',
+            'bogota': 'Bogota',
             'pereira': 'Pereira',
             'bucaramanga': 'Bucaramanga',
-            'ibague': 'Ibagué',
+            'ibague': 'Ibagu',
             'neiva': 'Neiva',
             'cartagena': 'Cartagena',
             'santa-marta': 'Santa Marta',
-            'cucuta': 'Cúcuta',
+            'cucuta': 'Ccuta',
             'valledupar': 'Valledupar',
             'manizales': 'Manizales',
-            'medellin': 'Medellín',
+            'medellin': 'Medellin',
             'pasto': 'Pasto',
-            'popayan': 'Popayán',
+            'popayan': 'Popayn',
             'tunja': 'Tunja',
             'sincelejo': 'Sincelejo'
         };
@@ -326,10 +352,21 @@ this.ocultarPestañasOtrasCiudades();
         return nombreMap[ciudadNormalizada] || ciudadNormalizada.charAt(0).toUpperCase() + ciudadNormalizada.slice(1);
     }
 
+    // Normalizar identificadores de bodega/ciudad para comparar y buscar pedidos
+    normalizarIdBodega(valor) {
+        if (!valor) return '';
+        return String(valor)
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/[^a-z0-9-]/g, '');
+    }
+
     // ===== FUNCIONES DEL DASHBOARD =====
     
     mostrarDashboard() {
-        console.log('📊 mostrarDashboard() EJECUTANDO');
+        console.log(' mostrarDashboard() EJECUTANDO');
         
         // Marcar estado
         this.bodegaActual = 'dashboard';
@@ -339,23 +376,23 @@ this.ocultarPestañasOtrasCiudades();
         const dashboardOverview = document.getElementById('dashboardOverview');
         const contenidoBodega = document.getElementById('contenidoBodega');
         
-        console.log('📊 Elementos - dashboardOverview:', !!dashboardOverview, 'contenidoBodega:', !!contenidoBodega);
+        console.log(' Elementos - dashboardOverview:', !!dashboardOverview, 'contenidoBodega:', !!contenidoBodega);
         
         if (dashboardOverview) {
             dashboardOverview.classList.add('active');
             dashboardOverview.style.display = 'block';
-            console.log('📊 Dashboard VISIBLE');
+            console.log(' Dashboard VISIBLE');
         } else {
-            console.error('❌ NO se encontró #dashboardOverview');
+            console.error(' NO se encontr #dashboardOverview');
         }
         
         if (contenidoBodega) {
             contenidoBodega.classList.remove('active');
             contenidoBodega.style.display = 'none';
-            console.log('📊 ContenidoBodega OCULTO');
+            console.log(' ContenidoBodega OCULTO');
         }
         
-        // Actualizar pestañas activas
+        // Actualizar pestaas activas
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.bodega === 'dashboard');
         });
@@ -364,7 +401,7 @@ this.ocultarPestañasOtrasCiudades();
         const bodegaActualEl = document.getElementById('bodegaActual');
         if (bodegaActualEl) {
             bodegaActualEl.textContent = 'Dashboard';
-            console.log('📊 Texto actualizado a Dashboard');
+            console.log(' Texto actualizado a Dashboard');
         }
         
         // Cargar datos del dashboard
@@ -372,7 +409,7 @@ this.ocultarPestañasOtrasCiudades();
     }
     
     mostrarContenidoBodega(bodegaId) {
-        console.log('📦 mostrarContenidoBodega() llamado con:', bodegaId);
+        console.log(' mostrarContenidoBodega() llamado con:', bodegaId);
         
         // Desactivar dashboard
         this.dashboardActivo = false;
@@ -390,7 +427,7 @@ this.ocultarPestañasOtrasCiudades();
             contenidoBodega.style.display = 'block';
         }
         
-        // Actualizar pestañas activas
+        // Actualizar pestaas activas
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.bodega === bodegaId);
         });
@@ -401,19 +438,19 @@ this.ocultarPestañasOtrasCiudades();
             const token = localStorage.getItem('token');
             const headers = { 'Authorization': `Bearer ${token}` };
             
-            console.log('📊 Cargando Dashboard desde servidor...');
+            console.log(' Cargando Dashboard desde servidor...');
             
-            // Obtener TODAS las estadísticas desde el servidor (con zona horaria Colombia)
+            // Obtener TODAS las estadsticas desde el servidor (con zona horaria Colombia)
             let dashboardStats = null;
             try {
                 const resStats = await fetch('http://localhost:3000/api/pedidos/dashboard/stats', { headers });
                 if (resStats.ok) {
                     dashboardStats = await resStats.json();
-                    console.log('📊 Stats del servidor (zona Colombia):', dashboardStats);
+                    console.log(' Stats del servidor (zona Colombia):', dashboardStats);
                 }
             } catch (e) { console.warn('No se pudo cargar stats dashboard:', e); }
             
-            // Usar datos del servidor si están disponibles
+            // Usar datos del servidor si estn disponibles
             let totalHoy = dashboardStats?.total_hoy || 0;
             let entregadosHoy = dashboardStats?.entregados_hoy || 0;
             let pendientes = dashboardStats?.pendientes || 0;
@@ -430,7 +467,7 @@ this.ocultarPestañasOtrasCiudades();
             
             let estadisticas = dashboardStats?.estadisticas || {
                 gestionada: 0, reparto: 0, entregada: 0, novedad: 0,
-                aplazada: 0, devuelta: 0, devolucion: 0, cancelado: 0, pagado: 0, 'cobro-domi': 0, solucionado: 0, total: 0
+                aplazada: 0, devuelta: 0, devolucion: 0, cancelado: 0, pagado: 0, solucionado: 0, total: 0
             };
             
             // Usar promedios del servidor (calculados con zona horaria Colombia)
@@ -440,7 +477,7 @@ this.ocultarPestañasOtrasCiudades();
             let devuelta = dashboardStats?.devuelta || estadisticas.devuelta || 0;
             let cancelados = dashboardStats?.cancelados || estadisticas.cancelado || 0;
             
-            // Calcular resumen de bodegas desde los datos locales (para los botones de acceso rápido)
+            // Calcular resumen de bodegas desde los datos locales (para los botones de acceso rpido)
             let bodegasResumen = [];
             for (const bodegaId of this.bodegas) {
                 const pedidos = this.pedidosPorBodega[bodegaId] || [];
@@ -458,14 +495,14 @@ this.ocultarPestañasOtrasCiudades();
                 });
             }
             
-            // Cargar gráfica mensual
+            // Cargar grfica mensual
             try {
                 const resGrafica = await fetch('http://localhost:3000/api/pedidos/dashboard/grafica-mensual', { headers });
                 if (resGrafica.ok) {
                     const dataGrafica = await resGrafica.json();
                     this.renderizarGraficaMensual(dataGrafica);
                 }
-            } catch (e) { console.warn('No se pudo cargar gráfica mensual'); }
+            } catch (e) { console.warn('No se pudo cargar grfica mensual'); }
             
             // Actualizar UI
             const formatMoney = (v) => `$${(v || 0).toLocaleString('es-CO')}`;
@@ -482,7 +519,7 @@ this.ocultarPestañasOtrasCiudades();
             document.getElementById('dashTiendasActivas').textContent = tiendasActivas;
             document.getElementById('dashTotalPedidos').textContent = `${estadisticas.total} total`;
             
-            // Retiros, Wallet Admin, Envíos Ayer, Anulaciones
+            // Retiros, Wallet Admin, Envos Ayer, Anulaciones
             const dashRetirosCantidad = document.getElementById('dashRetirosCantidad');
             const dashRetirosValor = document.getElementById('dashRetirosValor');
             const dashWalletAdmin = document.getElementById('dashWalletAdmin');
@@ -521,7 +558,7 @@ this.ocultarPestañasOtrasCiudades();
             setDashPct('dashDevolucionPct', devolucion, totalHoy);
             setDashPct('dashCanceladoPct', cancelados, totalHoy);
             
-            // Estadísticas por estado
+            // Estadsticas por estado
             document.getElementById('dashEstGestionada').textContent = estadisticas.gestionada;
             document.getElementById('dashEstReparto').textContent = estadisticas.reparto;
             document.getElementById('dashEstEntregada').textContent = estadisticas.entregada;
@@ -542,7 +579,7 @@ this.ocultarPestañasOtrasCiudades();
                 </li>
             `).join('');
             
-            // Botones de acceso rápido
+            // Botones de acceso rpido
             const bodegasAcceso = document.getElementById('dashBodegasAcceso');
             bodegasAcceso.innerHTML = bodegasResumen.map(b => `
                 <button class="btn btn-success" onclick="window.pedidosManager.cambiarBodega('${b.id}')" style="padding: 12px 20px;">
@@ -551,16 +588,16 @@ this.ocultarPestañasOtrasCiudades();
             `).join('');
             
         } catch (error) {
-            console.error('❌ Error cargando datos del dashboard:', error);
+            console.error(' Error cargando datos del dashboard:', error);
         }
     }
     
-    // Renderizar gráfica mensual de estados
+    // Renderizar grfica mensual de estados
     renderizarGraficaMensual(data) {
         const canvas = document.getElementById('graficaEstadosMes');
         if (!canvas) return;
         
-        // Destruir gráfica anterior si existe
+        // Destruir grfica anterior si existe
         if (this.graficaMensual) {
             this.graficaMensual.destroy();
         }
@@ -576,7 +613,6 @@ this.ocultarPestañasOtrasCiudades();
             'Devolucion': '#e17055',
             'Cancelado': '#636e72',
             'Pagado': '#2ecc71',
-            'Cobro-domi': '#3498db',
             'Solucionado': '#1abc9c'
         };
         
@@ -596,7 +632,7 @@ this.ocultarPestañasOtrasCiudades();
             borderWidth: 1
         }));
         
-        // Crear gráfica
+        // Crear grfica
         this.graficaMensual = new Chart(canvas, {
             type: 'bar',
             data: {
@@ -635,21 +671,21 @@ this.ocultarPestañasOtrasCiudades();
         });
     }
     
-    // Configurar actualización automática cuando otros usuarios modifiquen los datos
+    // Configurar actualizacin automtica cuando otros usuarios modifiquen los datos
     configurarActualizacionAutomatica() {
         // TEMPORALMENTE DESHABILITADO para solucionar ciclo infinito
-        // Actualización automática temporalmente deshabilitada
+        // Actualizacin automtica temporalmente deshabilitada
         return;
         
         let ultimaActualizacion = Date.now();
         
-        // Escuchar cambios en localStorage desde otras pestañas/ventanas
+        // Escuchar cambios en localStorage desde otras pestaas/ventanas
         window.addEventListener('storage', (e) => {
             if (e.key === 'pedidosPorBodega' || e.key === 'ciudades') {
                 const ahora = Date.now();
-                // Evitar múltiples actualizaciones en menos de 1 segundo
+                // Evitar mltiples actualizaciones en menos de 1 segundo
                 if (ahora - ultimaActualizacion > 1000) {
-                    console.log('🔄 Detectados cambios externos, actualizando...');
+                    console.log(' Detectados cambios externos, actualizando...');
                     this.cargarPedidos();
                     this.cargarCiudades();
                     this.actualizarOpcionesCiudades();
@@ -679,7 +715,7 @@ this.ocultarPestañasOtrasCiudades();
         const hashCiudadesStorage = this.generarHashSimple(ciudadesActuales || '[]');
         
         if (hashPedidosActual !== hashPedidosStorage || hashCiudadesActual !== hashCiudadesStorage) {
-            console.log('🔄 Datos desactualizados, recargando...');
+            console.log(' Datos desactualizados, recargando...');
             this.cargarPedidos();
             this.cargarCiudades();
             this.actualizarOpcionesCiudades();
@@ -702,7 +738,7 @@ this.ocultarPestañasOtrasCiudades();
     async actualizarDatosAdmin() {
         try {
             if (this.cargandoPedidos) {
-                this.mostrarNotificacion('Actualización en progreso...', 'info');
+                this.mostrarNotificacion('Actualizacin en progreso...', 'info');
                 return;
             }
             const btnActualizar = document.getElementById('btnActualizarDatosAdmin');
@@ -720,7 +756,7 @@ this.ocultarPestañasOtrasCiudades();
             await this.cargarAnulacionesPendientes();
             this.mostrarNotificacion('Datos actualizados', 'success');
         } catch (error) {
-            console.error('❌ Error actualizando datos:', error);
+            console.error(' Error actualizando datos:', error);
             this.mostrarNotificacion('Error actualizando datos', 'error');
         } finally {
             const btnActualizar = document.getElementById('btnActualizarDatosAdmin');
@@ -737,7 +773,7 @@ this.ocultarPestañasOtrasCiudades();
         
         // Evitar doble apertura
         if (modal.style.display === 'block') {
-            console.log('⏳ Modal de liquidación ya está abierto');
+            console.log(' Modal de liquidacin ya est abierto');
             return;
         }
         
@@ -762,7 +798,7 @@ this.ocultarPestañasOtrasCiudades();
             });
 
             if (!response.ok) {
-                throw new Error('No se pudo cargar la liquidación');
+                throw new Error('No se pudo cargar la liquidacin');
             }
 
             const data = await response.json();
@@ -810,7 +846,7 @@ this.ocultarPestañasOtrasCiudades();
             `;
             }).join('');
 
-            // Listener de selección
+            // Listener de seleccin
             tbody.querySelectorAll('.liq-select').forEach(cb => {
                 cb.addEventListener('change', (e) => {
                     const id = e.target.dataset.id;
@@ -823,7 +859,7 @@ this.ocultarPestañasOtrasCiudades();
                 });
             });
         } catch (error) {
-            console.error('❌ Error cargando liquidación:', error);
+            console.error(' Error cargando liquidacin:', error);
             const tbody = document.getElementById('liquidacionTabla');
             if (tbody) {
                 tbody.innerHTML = '<tr><td colspan="12" style="padding: 10px; text-align: center;">Error cargando datos</td></tr>';
@@ -857,7 +893,7 @@ this.ocultarPestañasOtrasCiudades();
         if (elDropshipping) elDropshipping.textContent = formatMoney(resumen.dropshipping);
         document.getElementById('liqTotalGanancia').textContent = formatMoney(resumen.ganancia);
 
-        // Resumen dropshipping por tienda dueña
+        // Resumen dropshipping por tienda duea
         const dropshippingMap = new Map();
         seleccionados.forEach(p => {
             const items = Array.isArray(p.dropshipping_items) ? p.dropshipping_items : [];
@@ -891,9 +927,9 @@ this.ocultarPestañasOtrasCiudades();
     }
 
     async procesarLiquidacion() {
-        // Evitar doble ejecución
+        // Evitar doble ejecucin
         if (this._procesandoLiquidacion) {
-            console.log('⏳ Ya se está procesando una liquidación...');
+            console.log(' Ya se est procesando una liquidacin...');
             return;
         }
         this._procesandoLiquidacion = true;
@@ -928,17 +964,17 @@ this.ocultarPestañasOtrasCiudades();
 
             const data = await response.json();
             if (!response.ok) {
-                if ((data.error || '').toLowerCase().includes('ya están en liquidación') ||
-                    (data.error || '').toLowerCase().includes('ya existe una liquidación pendiente')) {
-                    this.mostrarNotificacion(data.error || 'Ya existe una liquidación pendiente para esta bodega', 'info');
+                if ((data.error || '').toLowerCase().includes('ya estn en liquidacin') ||
+                    (data.error || '').toLowerCase().includes('ya existe una liquidacin pendiente')) {
+                    this.mostrarNotificacion(data.error || 'Ya existe una liquidacin pendiente para esta bodega', 'info');
                     await this.cargarLiquidacionPendiente();
                     await this.cargarPagosPendientes();
                     return;
                 }
-                throw new Error(data.error || 'Error procesando liquidación');
+                throw new Error(data.error || 'Error procesando liquidacin');
             }
 
-            this.mostrarNotificacion('Liquidación enviada a pagos', 'success');
+            this.mostrarNotificacion('Liquidacin enviada a pagos', 'success');
             await this.actualizarDatosAdmin();
             await this.cargarLiquidacionPendiente();
             this.liquidacionSoporte = null;
@@ -947,8 +983,8 @@ this.ocultarPestañasOtrasCiudades();
             if (liqSoporteNombre) liqSoporteNombre.textContent = 'Sin soporte';
             if (liqSoporteArchivo) liqSoporteArchivo.value = '';
         } catch (error) {
-            console.error('❌ Error procesando liquidación:', error);
-            this.mostrarNotificacion(error.message || 'Error procesando liquidación', 'error');
+            console.error(' Error procesando liquidacin:', error);
+            this.mostrarNotificacion(error.message || 'Error procesando liquidacin', 'error');
         } finally {
             this._procesandoLiquidacion = false;
             const btn = document.getElementById('btnProcesarLiquidacion');
@@ -962,7 +998,7 @@ this.ocultarPestañasOtrasCiudades();
 
     async cargarSoporteLiquidacion(file) {
         if (!file.type.startsWith('image/')) {
-            this.mostrarNotificacion('Solo se permiten imágenes', 'error');
+            this.mostrarNotificacion('Solo se permiten imgenes', 'error');
             return;
         }
         const base64 = await new Promise((resolve, reject) => {
@@ -1009,7 +1045,7 @@ this.ocultarPestañasOtrasCiudades();
             if (nombre) nombre.textContent = data.nombre || 'Soporte';
             if (modal) modal.style.display = 'block';
         } catch (error) {
-            console.error('❌ Error cargando soporte:', error);
+            console.error(' Error cargando soporte:', error);
             this.mostrarNotificacion(error.message || 'Error cargando soporte', 'error');
         }
     }
@@ -1032,10 +1068,10 @@ this.ocultarPestañasOtrasCiudades();
         if (modal) {
             modal.style.display = 'block';
             
-            // Configurar pestañas del wallet
+            // Configurar pestaas del wallet
             this.configurarWalletTabs();
             
-            // Mostrar primera pestaña por defecto
+            // Mostrar primera pestaa por defecto
             this.cambiarWalletTab('walletAdmin');
             
             // Cargar datos
@@ -1102,11 +1138,11 @@ this.ocultarPestañasOtrasCiudades();
                 document.getElementById('statMontoPendiente').textContent = `$${(parseFloat(stats.monto_pendiente) || 0).toLocaleString('es-CO')}`;
             }
         } catch (error) {
-            console.error('Error cargando estadísticas de retiros:', error);
+            console.error('Error cargando estadsticas de retiros:', error);
         }
     }
     
-    // Cambiar pestaña de retiros
+    // Cambiar pestaa de retiros
     cambiarTabRetiros(tab) {
         // Actualizar botones de tabs
         document.querySelectorAll('.retiro-tab').forEach(btn => {
@@ -1157,9 +1193,9 @@ this.ocultarPestañasOtrasCiudades();
             'Valor Neto': parseFloat(retiro.valor_neto) || parseFloat(retiro.valor) || 0,
             'Banco': retiro.banco || '',
             'Tipo Cuenta': retiro.tipo_cuenta || '',
-            'Número Cuenta': retiro.numero_cuenta || '',
+            'Nmero Cuenta': retiro.numero_cuenta || '',
             'Titular Cuenta': retiro.titular_cuenta || '',
-            'Cédula Titular': retiro.cedula_titular || '',
+            'Cdula Titular': retiro.cedula_titular || '',
             'Fecha Solicitud': new Date(retiro.fecha_solicitud).toLocaleDateString('es-CO', {
                 year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
             }),
@@ -1180,9 +1216,9 @@ this.ocultarPestañasOtrasCiudades();
             { wch: 18 },  // Valor Neto
             { wch: 15 },  // Banco
             { wch: 12 },  // Tipo Cuenta
-            { wch: 20 },  // Número Cuenta
+            { wch: 20 },  // Nmero Cuenta
             { wch: 25 },  // Titular Cuenta
-            { wch: 15 },  // Cédula Titular
+            { wch: 15 },  // Cdula Titular
             { wch: 20 },  // Fecha Solicitud
             { wch: 12 },  // Estado
             { wch: 30 }   // Observaciones
@@ -1278,7 +1314,7 @@ this.ocultarPestañasOtrasCiudades();
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.85rem; color: #6b7280;">
                             <div><strong>Banco:</strong> ${retiro.banco}</div>
                             <div><strong>Tipo:</strong> ${retiro.tipo_cuenta}</div>
-                            <div><strong>N° Cuenta:</strong> ${retiro.numero_cuenta}</div>
+                            <div><strong>N Cuenta:</strong> ${retiro.numero_cuenta}</div>
                             <div><strong>Titular:</strong> ${retiro.titular}</div>
                             <div><strong>CC Titular:</strong> ${retiro.cedula_titular}</div>
                             <div><strong>Saldo Tienda:</strong> ${formatMoney(retiro.tienda_saldo)}</div>
@@ -1289,7 +1325,7 @@ this.ocultarPestañasOtrasCiudades();
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 0.8rem; color: #6b7280;">
                                     ${parseFloat(retiro.comision_bajo_monto) > 0 ? `<div>Monto bajo: <span style="color:#dc2626;">-${formatMoney(retiro.comision_bajo_monto)}</span></div>` : ''}
                                     ${parseFloat(retiro.comision_4x1000) > 0 ? `<div>4x1000: <span style="color:#dc2626;">-${formatMoney(retiro.comision_4x1000)}</span></div>` : ''}
-                                    ${parseFloat(retiro.comision_retiro_extra) > 0 ? `<div>2do retiro día: <span style="color:#dc2626;">-${formatMoney(retiro.comision_retiro_extra)}</span></div>` : ''}
+                                    ${parseFloat(retiro.comision_retiro_extra) > 0 ? `<div>2do retiro da: <span style="color:#dc2626;">-${formatMoney(retiro.comision_retiro_extra)}</span></div>` : ''}
                                 </div>
                             </div>
                         ` : ''}
@@ -1420,7 +1456,7 @@ this.ocultarPestañasOtrasCiudades();
             }
         } catch (error) {
             console.error('Error:', error);
-            this.mostrarNotificacion('Error de conexión', 'error');
+            this.mostrarNotificacion('Error de conexin', 'error');
         }
     }
     
@@ -1449,7 +1485,7 @@ this.ocultarPestañasOtrasCiudades();
         
         if (soportes.length === 0) {
             modal.innerHTML = `
-                <button onclick="document.getElementById('modalVerSoportesAdmin').remove()" style="position: absolute; top: 20px; right: 20px; background: #ef4444; color: white; border: none; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; z-index: 10001;">×</button>
+                <button onclick="document.getElementById('modalVerSoportesAdmin').remove()" style="position: absolute; top: 20px; right: 20px; background: #ef4444; color: white; border: none; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; z-index: 10001;"></button>
                 <div style="text-align: center; color: white;">
                     <i class="fas fa-inbox" style="font-size: 4rem; margin-bottom: 20px; display: block; opacity: 0.7;"></i>
                     <p style="font-size: 1.3rem;">No hay comprobantes adjuntos</p>
@@ -1459,7 +1495,7 @@ this.ocultarPestañasOtrasCiudades();
             // Mostrar imagen directamente en pantalla completa
             const soporte = soportes[0]; // Mostrar primera imagen
             modal.innerHTML = `
-                <button onclick="document.getElementById('modalVerSoportesAdmin').remove()" style="position: absolute; top: 20px; right: 20px; background: #ef4444; color: white; border: none; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; z-index: 10001; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">×</button>
+                <button onclick="document.getElementById('modalVerSoportesAdmin').remove()" style="position: absolute; top: 20px; right: 20px; background: #ef4444; color: white; border: none; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; z-index: 10001; box-shadow: 0 4px 15px rgba(0,0,0,0.3);"></button>
                 
                 ${soportes.length > 1 ? `
                     <div style="position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.15); padding: 10px 25px; border-radius: 30px; color: white; font-weight: 600; backdrop-filter: blur(10px);">
@@ -1477,7 +1513,7 @@ this.ocultarPestañasOtrasCiudades();
         
         document.body.appendChild(modal);
         
-        // Navegación entre soportes si hay más de uno
+        // Navegacin entre soportes si hay ms de uno
         if (soportes.length > 1) {
             let currentIdx = 0;
             const img = document.getElementById('imagenSoporteAdmin');
@@ -1511,7 +1547,7 @@ this.ocultarPestañasOtrasCiudades();
     }
     
     ampliarImagenAdmin(urlImagen, nombre) {
-        console.log('🔍 Ampliando imagen admin:', nombre);
+        console.log(' Ampliando imagen admin:', nombre);
         
         // Eliminar visor anterior si existe
         const visorAnterior = document.getElementById('visorImagenAdminAmpliada');
@@ -1536,7 +1572,7 @@ this.ocultarPestañasOtrasCiudades();
         
         const cerrarBtn = document.createElement('button');
         cerrarBtn.style.cssText = 'position: absolute; top: 20px; right: 20px; background: #ef4444; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; z-index: 10002;';
-        cerrarBtn.innerHTML = '×';
+        cerrarBtn.innerHTML = '';
         cerrarBtn.onclick = () => visor.remove();
         
         const img = document.createElement('img');
@@ -1570,7 +1606,7 @@ this.ocultarPestañasOtrasCiudades();
             document.getElementById('observacionesRetiro').value = '';
             modal.style.display = 'flex';
         } else {
-            // Si no existe el modal, usar método antiguo
+            // Si no existe el modal, usar mtodo antiguo
             const observaciones = prompt('Observaciones (opcional):') || '';
             await this.ejecutarAprobacionRetiro(retiroId, observaciones, []);
         }
@@ -1599,7 +1635,7 @@ this.ocultarPestañasOtrasCiudades();
             }
         } catch (error) {
             console.error('Error:', error);
-            this.mostrarNotificacion('Error de conexión', 'error');
+            this.mostrarNotificacion('Error de conexin', 'error');
         }
     }
     
@@ -1635,7 +1671,7 @@ this.ocultarPestañasOtrasCiudades();
                     : `<i class="fas fa-file-pdf" style="font-size: 2rem; color: #dc2626;"></i>`
                 }
                 <span style="font-size: 0.75rem; max-width: 100px; overflow: hidden; text-overflow: ellipsis;">${soporte.nombre}</span>
-                <button type="button" onclick="window.pedidosManager.eliminarSoportePreview(${idx})" style="background:#dc2626; color:white; border:none; border-radius:50%; width:20px; height:20px; cursor:pointer;">×</button>
+                <button type="button" onclick="window.pedidosManager.eliminarSoportePreview(${idx})" style="background:#dc2626; color:white; border:none; border-radius:50%; width:20px; height:20px; cursor:pointer;"></button>
             </div>
         `).join('');
     }
@@ -1667,25 +1703,137 @@ this.ocultarPestañasOtrasCiudades();
         document.getElementById('tipoMensaje').value = 'info';
         document.getElementById('fechaInicioMensaje').value = '';
         document.getElementById('fechaFinMensaje').value = '';
+        this.imagenMensajeBase64 = null;
+        this.imagenMensajeNombre = null;
+        const inputImagen = document.getElementById('imagenMensaje');
+        if (inputImagen) inputImagen.value = '';
+        this.renderizarImagenMensajePreview();
     }
     
     cancelarMensaje() {
         document.getElementById('formNuevoMensaje').style.display = 'none';
+        this.imagenMensajeBase64 = null;
+        this.imagenMensajeNombre = null;
+        const inputImagen = document.getElementById('imagenMensaje');
+        if (inputImagen) inputImagen.value = '';
+        this.renderizarImagenMensajePreview();
+    }
+
+    seleccionarImagenMensaje(input) {
+        const file = input?.files?.[0];
+        if (!file) {
+            this.imagenMensajeBase64 = null;
+            this.imagenMensajeNombre = null;
+            this.imagenMensajeCargando = false;
+            this.renderizarImagenMensajePreview();
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            this.mostrarNotificacion('Solo se permiten imagenes', 'warning');
+            input.value = '';
+            return;
+        }
+
+        const maxSizeMb = 5;
+        if (file.size > maxSizeMb * 1024 * 1024) {
+            this.mostrarNotificacion(`La imagen debe ser menor a ${maxSizeMb}MB`, 'warning');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        this.imagenMensajeCargando = true;
+        reader.onload = (e) => {
+            this.imagenMensajeBase64 = e.target.result;
+            this.imagenMensajeNombre = file.name;
+            this.imagenMensajeCargando = false;
+            this.renderizarImagenMensajePreview();
+        };
+        reader.onerror = () => {
+            this.imagenMensajeCargando = false;
+            this.mostrarNotificacion('No se pudo cargar la imagen', 'error');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async cargarImagenMensajeDesdeInput() {
+        if (this.imagenMensajeBase64) return this.imagenMensajeBase64;
+        const input = document.getElementById('imagenMensaje');
+        const file = input?.files?.[0];
+        if (!file) return null;
+
+        if (!file.type.startsWith('image/')) return null;
+
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.imagenMensajeBase64 = e.target.result;
+                this.imagenMensajeNombre = file.name;
+                this.imagenMensajeCargando = false;
+                this.renderizarImagenMensajePreview();
+                resolve(this.imagenMensajeBase64);
+            };
+            reader.onerror = () => {
+                this.imagenMensajeCargando = false;
+                resolve(null);
+            };
+            this.imagenMensajeCargando = true;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    renderizarImagenMensajePreview() {
+        const container = document.getElementById('previewImagenMensaje');
+        if (!container) return;
+
+        if (!this.imagenMensajeBase64) {
+            container.innerHTML = '';
+            return;
+        }
+
+        container.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px dashed #d1d5db; border-radius: 8px; background: white;">
+                <img src="${this.imagenMensajeBase64}" alt="${this.imagenMensajeNombre || 'Imagen'}" style="width: 80px; height: 60px; object-fit: cover; border-radius: 6px;">
+                <div style="flex: 1;">
+                    <div style="font-size: 0.85rem; font-weight: 600; color: #374151;">${this.imagenMensajeNombre || 'Imagen cargada'}</div>
+                    <div style="font-size: 0.75rem; color: #6b7280;">Vista previa</div>
+                </div>
+                <button type="button" onclick="window.pedidosManager.limpiarImagenMensaje()" style="background: #fee2e2; color: #991b1b; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer;">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        `;
+    }
+
+    limpiarImagenMensaje() {
+        this.imagenMensajeBase64 = null;
+        this.imagenMensajeNombre = null;
+        const inputImagen = document.getElementById('imagenMensaje');
+        if (inputImagen) inputImagen.value = '';
+        this.renderizarImagenMensajePreview();
     }
     
     async guardarMensaje() {
+        if (this.imagenMensajeCargando) {
+            this.mostrarNotificacion('Espera a que cargue la imagen', 'info');
+            return;
+        }
+
         const mensaje = document.getElementById('contenidoMensaje').value.trim();
-        if (!mensaje) {
-            this.mostrarNotificacion('El mensaje es requerido', 'warning');
+        const imagenUrl = await this.cargarImagenMensajeDesdeInput();
+        if (!mensaje && !imagenUrl) {
+            this.mostrarNotificacion('Debes escribir un mensaje o cargar una imagen', 'warning');
             return;
         }
         
         const datos = {
             titulo: document.getElementById('tituloMensaje').value.trim() || null,
-            mensaje: mensaje,
+            mensaje: mensaje || null,
             tipo: document.getElementById('tipoMensaje').value,
             fecha_inicio: document.getElementById('fechaInicioMensaje').value || null,
-            fecha_fin: document.getElementById('fechaFinMensaje').value || null
+            fecha_fin: document.getElementById('fechaFinMensaje').value || null,
+            imagen_url: imagenUrl || null
         };
         
         try {
@@ -1701,6 +1849,7 @@ this.ocultarPestañasOtrasCiudades();
             if (response.ok) {
                 this.mostrarNotificacion('Mensaje creado exitosamente', 'success');
                 this.cancelarMensaje();
+                this.limpiarImagenMensaje();
                 this.cargarMensajesAdmin();
             } else {
                 const error = await response.json();
@@ -1708,7 +1857,7 @@ this.ocultarPestañasOtrasCiudades();
             }
         } catch (error) {
             console.error('Error:', error);
-            this.mostrarNotificacion('Error de conexión', 'error');
+            this.mostrarNotificacion('Error de conexin', 'error');
         }
     }
     
@@ -1751,6 +1900,14 @@ this.ocultarPestañasOtrasCiudades();
         container.innerHTML = mensajes.map(m => {
             const style = tipoStyles[m.tipo] || tipoStyles.info;
             const fechaCreacion = new Date(m.fecha_creacion).toLocaleDateString('es-CO');
+            const imagenHtml = m.imagen_url
+                ? `<div style="margin: 8px 0;">
+                        <img src="${m.imagen_url}" alt="${m.titulo || 'Mensaje'}" style="max-width: 180px; max-height: 120px; border-radius: 8px; object-fit: cover; border: 1px solid #e5e7eb;">
+                   </div>`
+                : '';
+            const textoHtml = m.mensaje
+                ? `<p style="margin: 0; color: #374151; font-size: 0.9rem;">${m.mensaje}</p>`
+                : '';
             
             return `
                 <div style="background: ${style.bg}; border-radius: 10px; padding: 12px 15px; margin-bottom: 10px; border-left: 4px solid ${style.color};">
@@ -1763,7 +1920,8 @@ this.ocultarPestañasOtrasCiudades();
                                     ${m.activo ? 'Activo' : 'Inactivo'}
                                 </span>
                             </div>
-                            <p style="margin: 0; color: #374151; font-size: 0.9rem;">${m.mensaje}</p>
+                            ${textoHtml}
+                            ${imagenHtml}
                             <small style="color: #6b7280; font-size: 0.75rem;">
                                 Creado: ${fechaCreacion}
                                 ${m.fecha_inicio ? ` | Desde: ${m.fecha_inicio}` : ''}
@@ -1800,7 +1958,7 @@ this.ocultarPestañasOtrasCiudades();
     }
     
     async eliminarMensaje(id) {
-        if (!confirm('¿Eliminar este mensaje?')) return;
+        if (!confirm('Eliminar este mensaje?')) return;
         
         try {
             const response = await fetch(`http://localhost:3000/api/mensajes/${id}`, {
@@ -1874,7 +2032,7 @@ this.ocultarPestañasOtrasCiudades();
             }
         } catch (error) {
             console.error('Error:', error);
-            this.mostrarNotificacion('Error de conexión', 'error');
+            this.mostrarNotificacion('Error de conexin', 'error');
         }
     }
 
@@ -1904,7 +2062,7 @@ this.ocultarPestañasOtrasCiudades();
             const data = await response.json();
             const anulaciones = data.anulaciones || [];
 
-            // Actualizar badges de notificación
+            // Actualizar badges de notificacin
             const headerBadge = document.getElementById('anulacionesPendientesBadge');
             const modalBadge = document.getElementById('badgePendientes');
             const count = anulaciones.length;
@@ -1951,10 +2109,10 @@ this.ocultarPestañasOtrasCiudades();
     }
 
     async aprobarAnulacion(anulacionId) {
-        // Evitar doble click - buscar y deshabilitar botón
+        // Evitar doble click - buscar y deshabilitar botn
         const btn = document.querySelector(`.btn-anulacion-approve[data-anulacion-id="${anulacionId}"]`);
         if (btn) {
-            if (btn.disabled) return; // Ya se está procesando
+            if (btn.disabled) return; // Ya se est procesando
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
         }
@@ -1977,19 +2135,19 @@ this.ocultarPestañasOtrasCiudades();
                     await this.actualizarDatosAdmin();
                     return;
                 }
-                throw new Error(data.error || 'Error aprobando anulación');
+                throw new Error(data.error || 'Error aprobando anulacin');
             }
 
-            this.mostrarNotificacion('Anulación aprobada - Inventario devuelto', 'success');
+            this.mostrarNotificacion('Anulacin aprobada - Inventario devuelto', 'success');
             await this.cargarAnulacionesPendientes();
             await this.actualizarDatosAdmin();
         } catch (error) {
-            console.error('Error aprobando anulación:', error);
-            this.mostrarNotificacion(error.message || 'Error aprobando anulación', 'error');
-            // Rehabilitar botón en caso de error
+            console.error('Error aprobando anulacin:', error);
+            this.mostrarNotificacion(error.message || 'Error aprobando anulacin', 'error');
+            // Rehabilitar botn en caso de error
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '✓ Aprobar';
+                btn.innerHTML = ' Aprobar';
             }
         }
     }
@@ -2053,17 +2211,17 @@ this.ocultarPestañasOtrasCiudades();
                     await this.cargarAnulacionesPendientes();
                     return;
                 }
-                throw new Error(data.error || 'Error al rechazar anulación');
+                throw new Error(data.error || 'Error al rechazar anulacin');
             }
 
             this.cerrarModalRechazoAnulacion();
-            this.mostrarNotificacion('Anulación rechazada', 'info');
+            this.mostrarNotificacion('Anulacin rechazada', 'info');
             await this.cargarAnulacionesPendientes();
         } catch (error) {
-            console.error('Error rechazando anulación:', error);
-            this.mostrarNotificacion(error.message || 'Error rechazando anulación', 'error');
+            console.error('Error rechazando anulacin:', error);
+            this.mostrarNotificacion(error.message || 'Error rechazando anulacin', 'error');
         } finally {
-            // Rehabilitar botón
+            // Rehabilitar botn
             if (btnConfirmar) {
                 btnConfirmar.disabled = false;
                 btnConfirmar.innerHTML = 'Confirmar Rechazo';
@@ -2209,7 +2367,7 @@ this.ocultarPestañasOtrasCiudades();
         const tbody = document.getElementById('tablaProductosAdmin');
         if (!tbody) return;
         
-        // Actualizar estadísticas
+        // Actualizar estadsticas
         const total = this.productosAdmin?.length || 0;
         const activos = (this.productosAdmin || []).filter(p => p.activo).length;
         const dropshipping = (this.productosAdmin || []).filter(p => p.permite_dropshipping).length;
@@ -2231,7 +2389,7 @@ this.ocultarPestañasOtrasCiudades();
                 ? `<img src="http://localhost:3000${p.foto_url}" alt="${p.nombre}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px;">`
                 : `<div style="width: 50px; height: 50px; background: #f3f4f6; border-radius: 8px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-image" style="color: #9ca3af;"></i></div>`;
             
-            console.log('📦 Admin - Producto:', p.nombre, 'Stock bodegas:', p.stock_bodegas);
+            console.log(' Admin - Producto:', p.nombre, 'Stock bodegas:', p.stock_bodegas);
             
             // Generar HTML de stock por bodega - SIEMPRE VISIBLE
             const stockBodegas = p.stock_bodegas || [];
@@ -2319,10 +2477,10 @@ this.ocultarPestañasOtrasCiudades();
                     data.push({
                         'Tienda': p.tienda_nombre || 'Sin tienda',
                         'Producto': p.nombre,
-                        'Características': p.caracteristicas || '',
+                        'Caractersticas': p.caracteristicas || '',
                         'Costo': parseFloat(p.costo) || 0,
                         'Precio Cliente': parseFloat(p.precio_cliente) || 0,
-                        'Dropshipping': p.permite_dropshipping ? 'Sí' : 'No',
+                        'Dropshipping': p.permite_dropshipping ? 'S' : 'No',
                         'Precio Drop': p.permite_dropshipping ? (parseFloat(p.precio_dropshipping) || 0) : '',
                         'Bodega': b.bodega_nombre,
                         'Stock': b.cantidad,
@@ -2334,10 +2492,10 @@ this.ocultarPestañasOtrasCiudades();
                 data.push({
                     'Tienda': p.tienda_nombre || 'Sin tienda',
                     'Producto': p.nombre,
-                    'Características': p.caracteristicas || '',
+                    'Caractersticas': p.caracteristicas || '',
                     'Costo': parseFloat(p.costo) || 0,
                     'Precio Cliente': parseFloat(p.precio_cliente) || 0,
-                    'Dropshipping': p.permite_dropshipping ? 'Sí' : 'No',
+                    'Dropshipping': p.permite_dropshipping ? 'S' : 'No',
                     'Precio Drop': p.permite_dropshipping ? (parseFloat(p.precio_dropshipping) || 0) : '',
                     'Bodega': 'Sin inventario',
                     'Stock': 0,
@@ -2354,7 +2512,7 @@ this.ocultarPestañasOtrasCiudades();
         const colWidths = [
             { wch: 20 }, // Tienda
             { wch: 25 }, // Producto
-            { wch: 30 }, // Características
+            { wch: 30 }, // Caractersticas
             { wch: 12 }, // Costo
             { wch: 14 }, // Precio Cliente
             { wch: 12 }, // Dropshipping
@@ -2390,7 +2548,7 @@ this.ocultarPestañasOtrasCiudades();
         document.getElementById('editProductoPrecioDrop').value = producto.precio_dropshipping || 0;
         document.getElementById('editProductoActivo').checked = producto.activo !== false;
         
-        // Mostrar precio dropshipping si está habilitado
+        // Mostrar precio dropshipping si est habilitado
         document.getElementById('editPrecioDropContainer').style.display = producto.permite_dropshipping ? 'block' : 'none';
         
         // Mostrar foto actual
@@ -2452,7 +2610,7 @@ this.ocultarPestañasOtrasCiudades();
             }
         } catch (error) {
             console.error('Error:', error);
-            this.mostrarNotificacion('Error de conexión', 'error');
+            this.mostrarNotificacion('Error de conexin', 'error');
         }
     }
 
@@ -2466,7 +2624,7 @@ this.ocultarPestañasOtrasCiudades();
             this.pagosLiquidaciones = data.liquidaciones || [];
             this.aplicarFiltroPagos();
         } catch (error) {
-            console.error('❌ Error cargando pagos:', error);
+            console.error(' Error cargando pagos:', error);
             const tbody = document.getElementById('pagosTabla');
             if (tbody) tbody.innerHTML = '<tr><td colspan="12" style="padding: 15px; text-align: center;">Error cargando pagos</td></tr>';
         }
@@ -2575,13 +2733,13 @@ this.ocultarPestañasOtrasCiudades();
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
             });
             const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Error aprobando liquidación');
-            this.mostrarNotificacion('Liquidación aprobada', 'success');
+            if (!response.ok) throw new Error(data.error || 'Error aprobando liquidacin');
+            this.mostrarNotificacion('Liquidacin aprobada', 'success');
             await this.cargarPagosPendientes();
             await this.actualizarDatosAdmin();
         } catch (error) {
-            console.error('❌ Error aprobando liquidación:', error);
-            this.mostrarNotificacion(error.message || 'Error aprobando liquidación', 'error');
+            console.error(' Error aprobando liquidacin:', error);
+            this.mostrarNotificacion(error.message || 'Error aprobando liquidacin', 'error');
         }
     }
 
@@ -2592,32 +2750,32 @@ this.ocultarPestañasOtrasCiudades();
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
             });
             const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Error rechazando liquidación');
-            this.mostrarNotificacion('Liquidación rechazada', 'success');
+            if (!response.ok) throw new Error(data.error || 'Error rechazando liquidacin');
+            this.mostrarNotificacion('Liquidacin rechazada', 'success');
             await this.cargarPagosPendientes();
             await this.actualizarDatosAdmin();
         } catch (error) {
-            console.error('❌ Error rechazando liquidación:', error);
-            this.mostrarNotificacion(error.message || 'Error rechazando liquidación', 'error');
+            console.error(' Error rechazando liquidacin:', error);
+            this.mostrarNotificacion(error.message || 'Error rechazando liquidacin', 'error');
         }
     }
 
     async eliminarLiquidacion(liquidacionId) {
         try {
-            const confirmar = confirm('¿Eliminar esta liquidación rechazada?');
+            const confirmar = confirm('Eliminar esta liquidacin rechazada?');
             if (!confirmar) return;
             const response = await fetch(`http://localhost:3000/api/liquidaciones/aprobaciones/${liquidacionId}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
             });
             const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Error eliminando liquidación');
-            this.mostrarNotificacion('Liquidación eliminada', 'success');
+            if (!response.ok) throw new Error(data.error || 'Error eliminando liquidacin');
+            this.mostrarNotificacion('Liquidacin eliminada', 'success');
             await this.cargarPagosPendientes();
             await this.cargarLiquidacionPendiente();
         } catch (error) {
-            console.error('❌ Error eliminando liquidación:', error);
-            this.mostrarNotificacion(error.message || 'Error eliminando liquidación', 'error');
+            console.error(' Error eliminando liquidacin:', error);
+            this.mostrarNotificacion(error.message || 'Error eliminando liquidacin', 'error');
         }
     }
 
@@ -2675,7 +2833,7 @@ this.ocultarPestañasOtrasCiudades();
             // Cargar historial de ajustes
             await this.cargarHistorialAjustes();
         } catch (error) {
-            console.error('❌ Error cargando saldos:', error);
+            console.error(' Error cargando saldos:', error);
             const tbody = document.getElementById('walletTabla');
             if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="padding: 15px; text-align: center;">Error cargando saldos</td></tr>';
         }
@@ -2694,7 +2852,7 @@ this.ocultarPestañasOtrasCiudades();
         document.getElementById('ajustarWalletMotivo').value = tipo === 'ingreso' ? 'Abono' : 'Descuento';
         document.getElementById('ajustarWalletDescripcion').value = '';
         
-        // Configurar estilo según tipo
+        // Configurar estilo segn tipo
         const header = document.getElementById('ajustarWalletHeader');
         const titulo = document.getElementById('ajustarWalletTitulo');
         if (tipo === 'ingreso') {
@@ -2712,7 +2870,7 @@ this.ocultarPestañasOtrasCiudades();
         document.getElementById('previewMonto').style.color = tipo === 'ingreso' ? '#22c55e' : '#ef4444';
         document.getElementById('previewSaldoNuevo').textContent = `$${saldoActual.toLocaleString('es-CO')}`;
         
-        // Guardar saldo actual para cálculos
+        // Guardar saldo actual para clculos
         this.ajusteWalletSaldoActual = saldoActual;
         this.ajusteWalletTipo = tipo;
         
@@ -2748,7 +2906,7 @@ this.ocultarPestañasOtrasCiudades();
         const descripcion = document.getElementById('ajustarWalletDescripcion').value.trim();
         
         if (!monto || monto <= 0) {
-            this.mostrarNotificacion('Ingrese un monto válido', 'error');
+            this.mostrarNotificacion('Ingrese un monto vlido', 'error');
             return;
         }
         if (!motivo) {
@@ -2778,7 +2936,7 @@ this.ocultarPestañasOtrasCiudades();
             this.cerrarModalAjustarWallet();
             await this.cargarSaldosTiendas();
         } catch (error) {
-            console.error('❌ Error ajustando wallet:', error);
+            console.error(' Error ajustando wallet:', error);
             this.mostrarNotificacion(error.message || 'Error ajustando wallet', 'error');
         }
     }
@@ -2820,7 +2978,7 @@ this.ocultarPestañasOtrasCiudades();
                 const fecha = new Date(a.fecha);
                 const fechaStr = fecha.toLocaleDateString('es-CO') + ' ' + fecha.toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit'});
                 const tipoClass = a.tipo === 'ingreso' ? 'color: #22c55e;' : 'color: #ef4444;';
-                const tipoIcon = a.tipo === 'ingreso' ? '▲' : '▼';
+                const tipoIcon = a.tipo === 'ingreso' ? '' : '';
                 return `
                     <tr>
                         <td style="white-space: nowrap;">${fechaStr}</td>
@@ -2833,12 +2991,12 @@ this.ocultarPestañasOtrasCiudades();
                 `;
             }).join('');
         } catch (error) {
-            console.error('❌ Error cargando historial de ajustes:', error);
+            console.error(' Error cargando historial de ajustes:', error);
         }
     }
 
     async ajustarWalletTienda(tiendaId, tipo) {
-        // Método legacy - ahora usa el modal
+        // Mtodo legacy - ahora usa el modal
         const tienda = this.tiendasWallet?.find(t => t.id == tiendaId);
         if (tienda) {
             this.abrirModalAjustarWallet(tiendaId, tienda.nombre_comercial, tienda.saldo_actual, tipo);
@@ -2879,7 +3037,7 @@ this.ocultarPestañasOtrasCiudades();
                 }
             }
         } catch (error) {
-            console.error('❌ Error cargando wallet admin:', error);
+            console.error(' Error cargando wallet admin:', error);
             const tbody = document.getElementById('adminWalletTabla');
             if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center">Error cargando wallet admin</td></tr>';
         }
@@ -2930,7 +3088,7 @@ this.ocultarPestañasOtrasCiudades();
             'Tipo': (h.tipo || '').toUpperCase(),
             'Monto': parseFloat(h.monto) || 0,
             'Motivo': h.motivo || '',
-            'Descripción': h.descripcion || ''
+            'Descripcin': h.descripcion || ''
         }));
         
         this.exportarTablaExcel(datos, 'Historial_Ajustes');
@@ -2958,7 +3116,7 @@ this.ocultarPestañasOtrasCiudades();
         const monto = prompt('Monto:');
         if (!monto) return;
         const motivo = prompt('Motivo:', tipo === 'ingreso' ? 'Ingreso admin' : 'Salida admin') || '';
-        const descripcion = prompt('Descripción:', '') || '';
+        const descripcion = prompt('Descripcin:', '') || '';
 
         try {
             const response = await fetch('http://localhost:3000/api/wallet/admin/movimiento', {
@@ -2979,12 +3137,12 @@ this.ocultarPestañasOtrasCiudades();
             this.mostrarNotificacion('Wallet admin actualizada', 'success');
             await this.cargarWalletAdmin();
         } catch (error) {
-            console.error('❌ Error ajustando wallet admin:', error);
+            console.error(' Error ajustando wallet admin:', error);
             this.mostrarNotificacion(error.message || 'Error ajustando wallet admin', 'error');
         }
     }
 
-    // Verificar autenticación
+    // Verificar autenticacin
     verificarAutenticacion() {
         const sesion = this.obtenerSesionActual();
         if (!sesion) {
@@ -2992,7 +3150,7 @@ this.ocultarPestañasOtrasCiudades();
             return false;
         }
         
-        // Verificar si la sesión no ha expirado (24 horas)
+        // Verificar si la sesin no ha expirado (24 horas)
         const tiempoActual = new Date().getTime();
         if (tiempoActual - sesion.timestamp > 24 * 60 * 60 * 1000) {
             localStorage.removeItem('sesionActual');
@@ -3003,24 +3161,64 @@ this.ocultarPestañasOtrasCiudades();
         return true;
     }
     
-    // Obtener sesión actual
+    // Obtener sesin actual
     obtenerSesionActual() {
         const sesion = localStorage.getItem('sesionActual');
         if (sesion) {
             try {
-                return JSON.parse(sesion);
+                const sesionData = JSON.parse(sesion);
+                const token = localStorage.getItem('token') || '';
+
+                if (token) {
+                    const tokenData = this.obtenerDatosToken(token);
+                    if (tokenData) {
+                        sesionData.ciudad = sesionData.ciudad || sesionData.usuario?.ciudad || tokenData.ciudad || '';
+                        sesionData.esAdmin = typeof sesionData.esAdmin === 'boolean'
+                            ? sesionData.esAdmin
+                            : (tokenData.esAdmin === true || tokenData.es_admin === true);
+                        sesionData.tipo = sesionData.tipo || tokenData.tipo;
+
+                        if (!sesionData.usuario) {
+                            sesionData.usuario = {
+                                email: sesionData.email || tokenData.email || '',
+                                nombre: sesionData.nombre || tokenData.nombre || '',
+                                ciudad: sesionData.ciudad
+                            };
+                        } else if (!sesionData.usuario.ciudad) {
+                            sesionData.usuario.ciudad = sesionData.ciudad || tokenData.ciudad || '';
+                        }
+                    }
+                }
+
+                localStorage.setItem('sesionActual', JSON.stringify(sesionData));
+                return sesionData;
             } catch (error) {
                 return null;
             }
         }
         return null;
     }
+
+    // Decodificar payload del JWT para completar datos de sesion
+    obtenerDatosToken(token) {
+        try {
+            const payload = token.split('.')[1];
+            if (!payload) return null;
+            const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+            const json = decodeURIComponent(atob(base64).split('').map((c) => {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            return JSON.parse(json);
+        } catch (error) {
+            return null;
+        }
+    }
     
-    // Configurar interfaz según tipo de usuario
+    // Configurar interfaz segn tipo de usuario
     configurarInterfazUsuario() {
         const sesion = this.sesionActual;
         
-        // Mostrar información del usuario
+        // Mostrar informacin del usuario
         this.mostrarInfoUsuario(sesion);
         
         // Si no es admin, aplicar restricciones
@@ -3029,7 +3227,7 @@ this.ocultarPestañasOtrasCiudades();
             this.ocultarBotonesParaUsuarios();
         }
         
-        // Configurar opciones de exportación ahora que sesionActual está inicializada
+        // Configurar opciones de exportacin ahora que sesionActual est inicializada
         if (typeof configurarOpcionesExport === 'function') {
             configurarOpcionesExport();
         }
@@ -3047,7 +3245,14 @@ this.ocultarPestañasOtrasCiudades();
             '#btnMostrarFormulario',           // Nuevo Pedido
             '#btnMostrarImportar',             // Importar
             '#btnMostrarImportarActualizaciones', // Importar Actualizaciones
-            '#btnMostrarConfiguracion'         // Configuración
+            '#btnMostrarLiquidacion',          // Liquidacin
+            '#btnMostrarPagos',                // Pagos
+            '#btnMostrarWallet',               // Wallet
+            '#btnMostrarRetiros',              // Retiros
+            '#btnMostrarAnulaciones',          // Anulaciones
+            '#btnMostrarProductosAdmin',       // Productos
+            '#btnMostrarConfiguracion',        // Configuracin
+            '#btnExportarTodasBodegas'         // Exportar todas las bodegas
         ];
         
         botonesAOcultar.forEach(selector => {
@@ -3058,7 +3263,7 @@ this.ocultarPestañasOtrasCiudades();
         });
     }
     
-    // Mostrar información del usuario logueado
+    // Mostrar informacin del usuario logueado
     mostrarInfoUsuario(sesion) {
         const header = document.querySelector('.header');
         if (header) {
@@ -3089,7 +3294,7 @@ this.ocultarPestañasOtrasCiudades();
             `;
             header.appendChild(userInfo);
             
-            // Agregar event listener al botón de cerrar sesión
+            // Agregar event listener al botn de cerrar sesin
             const btnCerrarSesion = document.getElementById('btnCerrarSesion');
             if (btnCerrarSesion) {
                 btnCerrarSesion.addEventListener('click', cerrarSesion);
@@ -3099,72 +3304,81 @@ this.ocultarPestañasOtrasCiudades();
     
     // Restringir acceso solo a la ciudad del usuario
     restringirAccesoCiudad(ciudadPermitida) {
-        // Ocultar botón de configuración para usuarios no admin
+        // Ocultar botn de configuracin para usuarios no admin
         const configBtn = document.querySelector('[data-action="configuracion"]');
         if (configBtn) {
             configBtn.style.display = 'none';
         }
         
-        // Las pestañas se manejan en ocultarPestañasOtrasCiudades()
-        this.bodegaActual = ciudadPermitida;
-        this.cambiarBodega(ciudadPermitida);
+        // Las pestaas se manejan en ocultarPestaasOtrasCiudades()
+        const ciudadNormalizada = this.normalizarIdBodega(ciudadPermitida);
+        this.bodegaActual = ciudadNormalizada;
+        this.cambiarBodega(ciudadNormalizada);
     }
     
-    // Ocultar pestañas de otras ciudades para usuarios no admin
-    ocultarPestañasOtrasCiudades() {
+    // Ocultar pestaas de otras ciudades para usuarios no admin
+    ocultarPestaasOtrasCiudades() {
         const sesion = this.sesionActual;
-        console.log('🔍 Configurando pestañas - Sesión:', sesion);
-        console.log('🔍 Es Admin:', sesion.esAdmin);
+        console.log(' Configurando pestaas - Sesin:', sesion);
+        console.log(' Es Admin:', sesion.esAdmin);
         
         const tabs = document.querySelectorAll('.tab-btn');
-        console.log('🔍 Pestañas encontradas:', tabs.length);
+        console.log(' Pestaas encontradas:', tabs.length);
         
-        // Si es admin, mostrar todas las pestañas
+        // Si es admin, mostrar todas las pestaas
         if (sesion.esAdmin) {
-            console.log('👑 Usuario admin - Mostrando todas las pestañas');
+            console.log(' Usuario admin - Mostrando todas las pestaas');
             tabs.forEach((tab, index) => {
-                console.log(`✅ Autorizando pestaña ${index + 1}:`, tab.dataset.bodega);
+                console.log(` Autorizando pestaa ${index + 1}:`, tab.dataset.bodega);
                 tab.classList.add('authorized');
+                tab.style.display = '';
             });
             return;
         }
         
         // Si no es admin, mostrar solo su ciudad
-        const ciudadPermitida = sesion.ciudad;
-        console.log('🏙️ Usuario de ciudad:', ciudadPermitida);
+        const ciudadPermitida = this.normalizarIdBodega(sesion.ciudad || sesion.usuario?.ciudad || '');
+        console.log(' Usuario de ciudad:', ciudadPermitida);
+        if (!ciudadPermitida) {
+            console.warn(' Usuario sin ciudad asignada, ocultando todas las pestanas');
+        }
         
         tabs.forEach(tab => {
             const ciudadTab = tab.dataset.bodega;
-            console.log(`🔍 Revisando pestaña: ${ciudadTab} vs ${ciudadPermitida}`);
+            console.log(` Revisando pestaa: ${ciudadTab} vs ${ciudadPermitida}`);
             
             if (ciudadTab === ciudadPermitida) {
-                console.log(`✅ Autorizando pestaña: ${ciudadTab}`);
+                console.log(` Autorizando pestaa: ${ciudadTab}`);
                 tab.classList.add('authorized');
                 tab.classList.add('active');
+                tab.style.display = '';
                 // Establecer esta ciudad como activa
                 this.bodegaActual = ciudadPermitida;
             } else {
-                console.log(`❌ No autorizar pestaña: ${ciudadTab}`);
+                console.log(` No autorizar pestaa: ${ciudadTab}`);
                 tab.classList.remove('authorized');
+                tab.style.display = 'none';
             }
         });
         
         // Asegurar que cambiarBodega se ejecute para la ciudad correcta
-        this.cambiarBodega(ciudadPermitida);
+        if (ciudadPermitida) {
+            this.cambiarBodega(ciudadPermitida);
+        }
     }
 
     // Cargar pedidos desde localStorage - Empezar limpio
     async cargarPedidos() {
         if (this.cargandoPedidos) {
-            console.log('⏳ Carga de pedidos en progreso, evitando duplicación');
+            console.log(' Carga de pedidos en progreso, evitando duplicacin');
             return;
         }
         this.cargandoPedidos = true;
         try {
-            // Inicializar vacío - no cargar datos previos del localStorage
+            // Inicializar vaco - no cargar datos previos del localStorage
             this.pedidosPorBodega = {};
             
-            // Solo inicializar bodegas que existan dinámicamente
+            // Solo inicializar bodegas que existan dinmicamente
             this.bodegas.forEach(bodega => {
                 this.pedidosPorBodega[bodega] = [];
             });
@@ -3178,7 +3392,7 @@ this.ocultarPestañasOtrasCiudades();
 
             if (response.ok) {
                 const pedidosDB = await response.json();
-                console.log('📦 Cargando pedidos desde la base de datos:', pedidosDB.length);
+                console.log(' Cargando pedidos desde la base de datos:', pedidosDB.length);
                 
                 // Organizar pedidos por BODEGA (no por ciudad)
                 pedidosDB.forEach(pedido => {
@@ -3187,7 +3401,7 @@ this.ocultarPestañasOtrasCiudades();
                     const bodegaNormalizada = bodega.normalize('NFD')
                         .replace(/[\u0300-\u036f]/g, '') // Quitar acentos
                         .replace(/\s+/g, '-') // Espacios por guiones
-                        .replace(/[^a-z0-9-]/g, ''); // Solo letras, números y guiones
+                        .replace(/[^a-z0-9-]/g, ''); // Solo letras, nmeros y guiones
                     
                     if (!this.pedidosPorBodega[bodegaNormalizada]) {
                         this.pedidosPorBodega[bodegaNormalizada] = [];
@@ -3199,17 +3413,20 @@ this.ocultarPestañasOtrasCiudades();
                         cliente: pedido.cliente,
                         direccion: pedido.direccion,
                         telefono: pedido.celular, // Mapear celular -> telefono
-                        celular: pedido.celular, // Mantener celular también
+                        celular: pedido.celular, // Mantener celular tambin
+                        tiendaNombre: pedido.tienda_nombre || '',
+                        tiendaId: pedido.tienda_id || null,
+                        tiendaCedula: pedido.tienda_cedula || '',
                         valor: pedido.recaudo, // Mapear recaudo -> valor  
-                        recaudo: pedido.recaudo, // Mantener recaudo también
+                        recaudo: pedido.recaudo, // Mantener recaudo tambin
                         observaciones: pedido.producto || '', // Mapear producto -> observaciones
-                        producto: pedido.producto || '', // Mantener producto también
+                        producto: pedido.producto || '', // Mantener producto tambin
                         estado: pedido.estado || 'pendiente',
                         fechaCreacion: pedido.fecha_subida,
                         fechaHoraSubida: pedido.fecha_subida,
                         ciudad: pedido.ciudad_nombre || '', // Ciudad real del pedido
                         bodega: bodegaNormalizada, // Bodega asignada
-                        // ✅ CAMPOS DE FECHAS - pasar tal como vienen de BD
+                        //  CAMPOS DE FECHAS - pasar tal como vienen de BD
                         fechaCambioEstado: pedido.fecha_cambio_estado,
                         fechaEntrega: pedido.fecha_entrega,
                         fechaReparto: pedido.fecha_reparto,
@@ -3235,18 +3452,18 @@ this.ocultarPestañasOtrasCiudades();
                     });
                 });
                 
-                console.log('✅ Pedidos cargados por bodega:', Object.keys(this.pedidosPorBodega).map(k => `${k}: ${this.pedidosPorBodega[k].length}`));
+                console.log(' Pedidos cargados por bodega:', Object.keys(this.pedidosPorBodega).map(k => `${k}: ${this.pedidosPorBodega[k].length}`));
             }
             
             // Guardar estado (solo en localStorage, no sincronizar de vuelta)
             this.guardarPedidos(false);
             
-            // Reiniciar paginación
+            // Reiniciar paginacin
             this.paginaActual = 1;
             
-            console.log('🧹 Sistema iniciado - datos cargados desde BD');
+            console.log(' Sistema iniciado - datos cargados desde BD');
         } catch (error) {
-            console.warn('⚠️ No se pudieron cargar pedidos desde BD:', error);
+            console.warn(' No se pudieron cargar pedidos desde BD:', error);
         } finally {
             this.cargandoPedidos = false;
         }
@@ -3255,7 +3472,7 @@ this.ocultarPestañasOtrasCiudades();
     // Guardar pedidos en localStorage - datos compartidos globalmente
     guardarPedidos(sincronizarDB = true) {
         localStorage.setItem('pedidosPorBodega', JSON.stringify(this.pedidosPorBodega));
-        // También sincronizar con la base de datos si se especifica
+        // Tambin sincronizar con la base de datos si se especifica
         if (sincronizarDB) {
             this.sincronizarPedidosConDB();
         }
@@ -3271,7 +3488,7 @@ this.ocultarPestañasOtrasCiudades();
             for (const bodega in this.pedidosPorBodega) {
                 const pedidosBodega = this.pedidosPorBodega[bodega];
                 pedidosBodega.forEach(pedido => {
-                    // Obtener la última novedad si existe (para compatibilidad)
+                    // Obtener la ltima novedad si existe (para compatibilidad)
                     const ultimaNovedad = pedido.novedades && pedido.novedades.length > 0 
                         ? (pedido.novedades.find(n => n.novedad && n.novedad.trim() !== '')?.novedad || null)
                         : null;
@@ -3289,13 +3506,13 @@ this.ocultarPestañasOtrasCiudades();
                         observaciones: '', // Observaciones adicionales (separado de producto)
                         estado: pedido.estado,
                         fecha_cambio_estado: pedido.fechaCambioEstado, // Incluir fecha de cambio de estado
-                        programacion: pedido.programacion, // Incluir programación
+                        programacion: pedido.programacion, // Incluir programacin
                         fecha_reparto: pedido.fechaReparto, // Incluir fecha de reparto
                         color_tag: pedido.colorTag, // Incluir color tag
                         fecha_entrega: pedido.fechaEntrega, // Incluir fecha de entrega
                         usuario_id: pedido.usuario_id, // Incluir el ID del usuario
                         ciudad: bodega,
-                        novedad: ultimaNovedad // Incluir la última novedad
+                        novedad: ultimaNovedad // Incluir la ltima novedad
                     });
                     
                     // Preparar novedades para sincronizar
@@ -3320,7 +3537,7 @@ this.ocultarPestañasOtrasCiudades();
 
             // Enviar pedidos al backend
             if (todosPedidos.length > 0) {
-                console.log('📤 Enviando pedidos a sincronizar:', todosPedidos.length);
+                console.log(' Enviando pedidos a sincronizar:', todosPedidos.length);
                 const response = await fetch('http://localhost:3000/api/pedidos/sincronizar', {
                     method: 'POST',
                     headers: {
@@ -3331,9 +3548,9 @@ this.ocultarPestañasOtrasCiudades();
                 });
 
                 if (response.ok) {
-                    console.log('✅ Pedidos sincronizados con la base de datos');
+                    console.log(' Pedidos sincronizados con la base de datos');
                 } else {
-                    console.warn('⚠️ Error al sincronizar pedidos:', response.status);
+                    console.warn(' Error al sincronizar pedidos:', response.status);
                 }
             }
             
@@ -3350,18 +3567,18 @@ this.ocultarPestañasOtrasCiudades();
                     });
                     
                     if (response.ok) {
-                        console.log(`✅ Novedades sincronizadas para pedido ${novedadData.pedido_id}`);
+                        console.log(` Novedades sincronizadas para pedido ${novedadData.pedido_id}`);
                     }
                 } catch (err) {
-                    console.warn(`⚠️ Error sincronizando novedades para ${novedadData.pedido_id}:`, err);
+                    console.warn(` Error sincronizando novedades para ${novedadData.pedido_id}:`, err);
                 }
             }
         } catch (error) {
-            console.warn('⚠️ Error al sincronizar con BD:', error);
+            console.warn(' Error al sincronizar con BD:', error);
         }
     }
 
-    // Sincronizar novedades de un pedido específico con la BD
+    // Sincronizar novedades de un pedido especfico con la BD
     async sincronizarNovedadesConBD(pedidoId, novedades) {
         if (!novedades || !Array.isArray(novedades)) return;
         
@@ -3393,16 +3610,16 @@ this.ocultarPestañasOtrasCiudades();
             });
             
             if (response.ok) {
-                console.log(`✅ Novedades sincronizadas para pedido ${pedidoId}`);
+                console.log(` Novedades sincronizadas para pedido ${pedidoId}`);
             } else {
-                console.warn(`⚠️ Error sincronizando novedades:`, await response.text());
+                console.warn(` Error sincronizando novedades:`, await response.text());
             }
         } catch (error) {
-            console.warn(`⚠️ Error sincronizando novedades para ${pedidoId}:`, error);
+            console.warn(` Error sincronizando novedades para ${pedidoId}:`, error);
         }
     }
 
-    // Actualizar un pedido específico en BD (para registrar historial de estados)
+    // Actualizar un pedido especfico en BD (para registrar historial de estados)
     async actualizarPedidoEnBD(pedidoId, pedido) {
         try {
             const payload = {
@@ -3431,14 +3648,14 @@ this.ocultarPestañasOtrasCiudades();
 
             if (!response.ok) {
                 const errorText = await response.text();
-                console.warn('⚠️ Error actualizando pedido en BD:', errorText);
+                console.warn(' Error actualizando pedido en BD:', errorText);
             }
         } catch (error) {
-            console.warn('⚠️ Error en actualización de pedido en BD:', error);
+            console.warn(' Error en actualizacin de pedido en BD:', error);
         }
     }
 
-    // Buscar pedido por guía en todas las bodegas
+    // Buscar pedido por gua en todas las bodegas
     buscarPedidoPorGuia(guia) {
         for (const bodega in this.pedidosPorBodega) {
             const pedido = this.pedidosPorBodega[bodega].find(p => p.guia === guia);
@@ -3495,7 +3712,7 @@ this.ocultarPestañasOtrasCiudades();
                         if (!isNaN(fechaObj.getTime())) {
                             timestamp = fechaObj.toISOString();
                         } else {
-                            console.warn(`Fecha personalizada inválida: ${fechaPersonalizada}, usando fecha actual`);
+                            console.warn(`Fecha personalizada invlida: ${fechaPersonalizada}, usando fecha actual`);
                             timestamp = this.obtenerFechaActualColombia();
                         }
                     } catch (error) {
@@ -3516,7 +3733,7 @@ this.ocultarPestañasOtrasCiudades();
                     fecha: timestamp
                 });
                 
-                // También actualizar historialEstados para la vista detallada
+                // Tambin actualizar historialEstados para la vista detallada
                 if (!pedido.historialEstados) {
                     pedido.historialEstados = [];
                 }
@@ -3524,7 +3741,7 @@ this.ocultarPestañasOtrasCiudades();
                 pedido.historialEstados.push({
                     estado: nuevoEstado,
                     fecha: timestamp,
-                    usuario: fechaPersonalizada ? 'Importación con fecha' : 'Importación'
+                    usuario: fechaPersonalizada ? 'Importacin con fecha' : 'Importacin'
                 });
                 
                 // Actualizar estado
@@ -3595,7 +3812,7 @@ this.ocultarPestañasOtrasCiudades();
                         if (!isNaN(fechaObj.getTime())) {
                             timestamp = fechaObj.toISOString();
                         } else {
-                            console.warn(`Fecha personalizada inválida: ${fechaPersonalizada}, usando fecha actual`);
+                            console.warn(`Fecha personalizada invlida: ${fechaPersonalizada}, usando fecha actual`);
                             timestamp = new Date().toISOString();
                         }
                     } catch (error) {
@@ -3616,7 +3833,7 @@ this.ocultarPestañasOtrasCiudades();
                     }
                 }
 
-                // Buscar si ya existe una entrada para este número de novedad
+                // Buscar si ya existe una entrada para este nmero de novedad
                 let entradaNovedad = pedido.novedades.find(n => n.numero === slotDisponible);
                 
                 if (!entradaNovedad) {
@@ -3642,7 +3859,7 @@ this.ocultarPestañasOtrasCiudades();
         return false;
     }
 
-    // Función temporal para eliminar pedidos específicos
+    // Funcin temporal para eliminar pedidos especficos
     eliminarPedidosEspecificos() {
         const pedidosAEliminar = ['PED-001', 'PED-002', 'PED-003'];
         
@@ -3661,7 +3878,7 @@ this.ocultarPestañasOtrasCiudades();
         console.log('Pedidos PED-001, PED-002, PED-003 eliminados');
     }
 
-    // Generar ID único para pedido por bodega
+    // Generar ID nico para pedido por bodega
     generarIdPedido() {
         const pedidosBodega = this.obtenerPedidosBodegaActual();
         const numerosPedidos = pedidosBodega
@@ -3679,39 +3896,45 @@ this.ocultarPestañasOtrasCiudades();
 
     // Obtener pedidos de la bodega actual
     obtenerPedidosBodegaActual() {
-        // Si está en dashboard, retornar array vacío (dashboard usa su propia lógica)
+        // Si est en dashboard, retornar array vaco (dashboard usa su propia lgica)
         if (this.bodegaActual === 'dashboard' || this.dashboardActivo) {
-            console.log('🔍 DEBUG: En dashboard, retornando array vacío para tabla');
+            console.log(' DEBUG: En dashboard, retornando array vaco para tabla');
             return [];
         }
         
-        console.log('🔍 DEBUG: obtenerPedidosBodegaActual');
-        console.log('🔍 DEBUG: bodegaActual:', this.bodegaActual);
+        console.log(' DEBUG: obtenerPedidosBodegaActual');
+        console.log(' DEBUG: bodegaActual:', this.bodegaActual);
         
         // Si es admin, mostrar todos los pedidos de la bodega actual
         if (this.sesionActual.esAdmin) {
             const pedidos = this.pedidosPorBodega[this.bodegaActual] || [];
-            console.log('🔍 DEBUG: Usuario admin, pedidos encontrados:', pedidos.length);
+            console.log(' DEBUG: Usuario admin, pedidos encontrados:', pedidos.length);
             return pedidos;
         }
         
-        // Si es usuario de ciudad específica, solo puede ver pedidos de su bodega/ciudad
-        const ciudadUsuario = this.sesionActual.ciudad.toLowerCase();
-        console.log('🔍 DEBUG: Usuario ciudad:', ciudadUsuario);
+        // Si es usuario de ciudad especfica, solo puede ver pedidos de su bodega/ciudad
+        const ciudadUsuarioRaw = this.sesionActual?.ciudad || this.sesionActual?.usuario?.ciudad || '';
+        const ciudadUsuario = this.normalizarIdBodega(ciudadUsuarioRaw);
+        console.log(' DEBUG: Usuario ciudad:', ciudadUsuario);
+        if (!ciudadUsuario) {
+            console.warn(' DEBUG: Usuario sin ciudad definida, no se muestran pedidos');
+            return [];
+        }
+        const bodegaActualNormalizada = this.normalizarIdBodega(this.bodegaActual);
         
         // Verificar que la bodega actual coincida con la ciudad del usuario
-        if (this.bodegaActual === ciudadUsuario) {
-            const pedidos = this.pedidosPorBodega[this.bodegaActual] || [];
-            console.log('🔍 DEBUG: Ciudad coincide, pedidos encontrados:', pedidos.length);
+        if (bodegaActualNormalizada === ciudadUsuario) {
+            const pedidos = this.pedidosPorBodega[ciudadUsuario] || [];
+            console.log(' DEBUG: Ciudad coincide, pedidos encontrados:', pedidos.length);
             return pedidos;
         } else {
-            // Si está intentando ver otra bodega, no mostrar nada
-            console.log('🔍 DEBUG: Ciudad no coincide, no se muestran pedidos');
+            // Si est intentando ver otra bodega, no mostrar nada
+            console.log(' DEBUG: Ciudad no coincide, no se muestran pedidos');
             return [];
         }
     }
 
-    // Configurar eventos de pestañas
+    // Configurar eventos de pestaas
     configurarEventosPestanas() {
         const tabButtons = document.querySelectorAll('.tab-btn');
         tabButtons.forEach(button => {
@@ -3728,7 +3951,7 @@ this.ocultarPestañasOtrasCiudades();
 
     // Cambiar bodega activa
     cambiarBodega(nuevaBodega) {
-        console.log('🔄 cambiarBodega() llamado con:', nuevaBodega);
+        console.log(' cambiarBodega() llamado con:', nuevaBodega);
         
         // Si es dashboard, mostrar dashboard
         if (nuevaBodega === 'dashboard') {
@@ -3742,7 +3965,7 @@ this.ocultarPestañasOtrasCiudades();
         // Mostrar contenido de bodega (ocultar dashboard)
         this.mostrarContenidoBodega(nuevaBodega);
         
-        // Actualizar botones de pestañas
+        // Actualizar botones de pestaas
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.remove('active');
         });
@@ -3762,17 +3985,19 @@ this.ocultarPestañasOtrasCiudades();
         
         // Limpiar filtros de forma segura
         const searchInput = document.getElementById('searchInput');
+        const filterTienda = document.getElementById('filterTienda');
         const filterEstado = document.getElementById('filterEstado');
         const filterFecha = document.getElementById('filterFecha');
         const filtroColor = document.getElementById('filtroColor');
         
         if (searchInput) searchInput.value = '';
+        if (filterTienda) filterTienda.value = '';
         if (filterEstado) filterEstado.value = '';
         if (filterFecha) filterFecha.value = '';
         if (filtroColor) filtroColor.value = '';
     }
 
-    // Actualizar información de bodega actual
+    // Actualizar informacin de bodega actual
     actualizarBodegaActual() {
         const el = document.getElementById('bodegaActual');
         if (!el) return;
@@ -3840,7 +4065,7 @@ this.ocultarPestañasOtrasCiudades();
             colorFilter.addEventListener('change', () => this.filtrarPedidos());
         }
 
-        // Event delegation para botones de acción en la tabla
+        // Event delegation para botones de accin en la tabla
         const tablaContainer = document.getElementById('pedidosTable');
         if (tablaContainer) {
             tablaContainer.addEventListener('click', (e) => {
@@ -3887,7 +4112,7 @@ this.ocultarPestañasOtrasCiudades();
 
     }
 
-    // Manejar envío del formulario
+    // Manejar envo del formulario
     async manejarSubmitFormulario(e) {
         e.preventDefault();
         
@@ -3948,7 +4173,7 @@ this.ocultarPestañasOtrasCiudades();
                 const pedidoExistente = this.pedidosPorBodega[bodegaPedido][index];
                 const estadoAnterior = pedidoExistente.estado;
                 
-                // Verificar si cambió el estado
+                // Verificar si cambi el estado
                 if (pedido.estado !== estadoAnterior) {
                     // Usar fecha actual de Colombia consistente
                     const fechaCambioAhora = this.obtenerFechaActualColombia();
@@ -3983,7 +4208,7 @@ this.ocultarPestañasOtrasCiudades();
                 }
                 
                 pedido.novedades.forEach((novedad, index) => {
-                    // Verificar que novedadExistente existe, si no, crear objeto vacío
+                    // Verificar que novedadExistente existe, si no, crear objeto vaco
                     const novedadExistente = pedidoExistente.novedades[index] || { novedad: '', solucion: '' };
                     
                     // Manejar fecha de novedad
@@ -3997,10 +4222,10 @@ this.ocultarPestañasOtrasCiudades();
                         }
                     }
                     
-                    // Manejar fecha de solución
+                    // Manejar fecha de solucin
                     if (novedad && novedad.solucion && novedad.solucion.trim() !== '') {
                         if (!novedadExistente.solucion || novedadExistente.solucion.trim() === '') {
-                            // Solución nueva
+                            // Solucin nueva
                             novedad.fechaSolucion = new Date().toISOString();
                         } else {
                             // Mantener fecha existente
@@ -4009,14 +4234,14 @@ this.ocultarPestañasOtrasCiudades();
                     }
                 });
                 
-                // Actualizar pedido preservando campos importantes si están vacíos en el formulario
+                // Actualizar pedido preservando campos importantes si estn vacos en el formulario
                 // Excluir fechaCambioEstado del pedido del formulario para no sobrescribir
                 const { fechaCambioEstado: _, ...pedidoSinFechaCambio } = pedido;
                 
                 const pedidoActualizado = { 
                     ...pedidoExistente, 
                     ...pedidoSinFechaCambio,
-                    // Preservar campos críticos si el formulario los envía vacíos
+                    // Preservar campos crticos si el formulario los enva vacos
                     ciudad: pedido.ciudad || pedidoExistente.ciudad,
                     bodega: pedidoExistente.bodega,
                     id: pedidoExistente.id,
@@ -4027,18 +4252,18 @@ this.ocultarPestañasOtrasCiudades();
                 
                 this.pedidosPorBodega[bodegaPedido][index] = pedidoActualizado;
                 
-                // ✅ Actualizar pedido en BD para registrar historial de estados
+                //  Actualizar pedido en BD para registrar historial de estados
                 await this.actualizarPedidoEnBD(pedidoExistente.id, pedidoActualizado);
 
-                // ✅ Sincronizar novedades con la BD (después del estado)
+                //  Sincronizar novedades con la BD (despus del estado)
                 await this.sincronizarNovedadesConBD(pedidoExistente.id, pedido.novedades);
             }
         } else {
-            // Crear nuevo pedido - usar guía como ID si está disponible
+            // Crear nuevo pedido - usar gua como ID si est disponible
             pedido.id = pedido.guia || this.generarIdPedido();
             pedido.bodega = this.bodegaActual;
             
-            // Si no se estableció fecha y hora de subida, usar la actual
+            // Si no se estableci fecha y hora de subida, usar la actual
             if (!pedido.fechaHoraSubida) {
                 pedido.fechaHoraSubida = this.obtenerFechaHoraLocal();
             }
@@ -4064,25 +4289,25 @@ this.ocultarPestañasOtrasCiudades();
         this.renderizarTabla();
         this.cerrarModal();
         
-        // 🔄 Sincronizar cambios con la base de datos
+        //  Sincronizar cambios con la base de datos
         if (this.pedidoEditando) {
-            console.log('🔄 Sincronizando cambios de edición con la BD...');
+            console.log(' Sincronizando cambios de edicin con la BD...');
             this.sincronizarPedidosConDB();
         }
         
-        // Mostrar mensaje de éxito
+        // Mostrar mensaje de xito
         this.mostrarNotificacion('Pedido guardado exitosamente', 'success');
     }
 
     // Mostrar formulario para nuevo pedido
     mostrarFormulario(pedidoId = null) {
-        console.log('📝 Abriendo formulario para pedido:', pedidoId);
+        console.log(' Abriendo formulario para pedido:', pedidoId);
         
-        // Asegurar que cualquier modal anterior esté cerrado
+        // Asegurar que cualquier modal anterior est cerrado
         const modalAnterior = document.querySelector('.modal[style*="block"]');
         if (modalAnterior && modalAnterior.id !== 'pedidoModal') {
             modalAnterior.style.display = 'none';
-            console.log('🔄 Modal anterior cerrado:', modalAnterior.id);
+            console.log(' Modal anterior cerrado:', modalAnterior.id);
         }
         
         // Buscar elementos del DOM con reintentos
@@ -4091,50 +4316,50 @@ this.ocultarPestañasOtrasCiudades();
             const form = document.getElementById('pedidoForm');
             const title = document.getElementById('modalTitle');
             
-            console.log(`🔍 Intento ${intentos + 1} - Modal:`, !!modal, 'Form:', !!form, 'Title:', !!title);
+            console.log(` Intento ${intentos + 1} - Modal:`, !!modal, 'Form:', !!form, 'Title:', !!title);
             
             // Debugging adicional
             if (modal) {
-                console.log('✅ Modal encontrado, ID:', modal.id, 'Clases:', modal.className);
+                console.log(' Modal encontrado, ID:', modal.id, 'Clases:', modal.className);
             } else {
-                console.log('❌ Modal no encontrado');
+                console.log(' Modal no encontrado');
             }
             
             if (form) {
-                console.log('✅ Form encontrado, ID:', form.id, 'Tipo:', form.tagName);
+                console.log(' Form encontrado, ID:', form.id, 'Tipo:', form.tagName);
             } else {
-                console.log('❌ Form no encontrado');
+                console.log(' Form no encontrado');
             }
             
             if (title) {
-                console.log('✅ Title encontrado, ID:', title.id, 'Texto:', title.textContent);
+                console.log(' Title encontrado, ID:', title.id, 'Texto:', title.textContent);
             } else {
-                console.log('❌ Title no encontrado');
+                console.log(' Title no encontrado');
             }
             
             if (!modal && intentos < 3) {
-                console.log('⏳ Modal no encontrado, reintentando en 100ms...');
+                console.log(' Modal no encontrado, reintentando en 100ms...');
                 setTimeout(() => buscarElementos(intentos + 1), 100);
                 return;
             }
             
             if (!modal) {
-                console.error('❌ Modal pedidoModal no encontrado después de varios intentos');
-                this.mostrarNotificacion('Error: No se pudo abrir el formulario de edición', 'error');
+                console.error(' Modal pedidoModal no encontrado despus de varios intentos');
+                this.mostrarNotificacion('Error: No se pudo abrir el formulario de edicin', 'error');
                 return;
             }
 
             if (!form) {
-                console.error('❌ Form pedidoForm no encontrado');
-                console.error('❌ Elementos disponibles:', Array.from(document.querySelectorAll('form')).map(f => f.id || 'sin-id'));
+                console.error(' Form pedidoForm no encontrado');
+                console.error(' Elementos disponibles:', Array.from(document.querySelectorAll('form')).map(f => f.id || 'sin-id'));
                 this.mostrarNotificacion('Error: Formulario no disponible', 'error');
                 return;
             }
 
             if (!title) {
-                console.error('❌ Title modalTitle no encontrado'); 
-                console.error('❌ Elementos h2 disponibles:', Array.from(document.querySelectorAll('h2')).map(h => h.id || 'sin-id'));
-                console.warn('⚠️ Continuando sin título...');
+                console.error(' Title modalTitle no encontrado'); 
+                console.error(' Elementos h2 disponibles:', Array.from(document.querySelectorAll('h2')).map(h => h.id || 'sin-id'));
+                console.warn(' Continuando sin ttulo...');
             }
 
             this.procesarFormulario(modal, form, title, pedidoId);
@@ -4145,18 +4370,18 @@ this.ocultarPestañasOtrasCiudades();
 
     // Procesar y mostrar el formulario
     procesarFormulario(modal, form, title, pedidoId) {
-        console.log('⚙️ Procesando formulario para pedido:', pedidoId);
-        console.log('🏢 Bodega actual:', this.bodegaActual);
-        console.log('📦 Bodegas disponibles:', Object.keys(this.pedidosPorBodega || {}));
+        console.log(' Procesando formulario para pedido:', pedidoId);
+        console.log(' Bodega actual:', this.bodegaActual);
+        console.log(' Bodegas disponibles:', Object.keys(this.pedidosPorBodega || {}));
 
         if (pedidoId) {
-            // Modo edición - buscar en todas las bodegas
-            console.log('🔄 Buscando pedido para editar:', pedidoId);
+            // Modo edicin - buscar en todas las bodegas
+            console.log(' Buscando pedido para editar:', pedidoId);
             
             // Verificar que tenemos datos de bodegas
             if (!this.pedidosPorBodega || Object.keys(this.pedidosPorBodega).length === 0) {
-                console.error('❌ No hay datos de pedidos por bodega disponibles');
-                this.mostrarNotificacion('Error: Datos de pedidos no disponibles. Por favor recarga la página.', 'error');
+                console.error(' No hay datos de pedidos por bodega disponibles');
+                this.mostrarNotificacion('Error: Datos de pedidos no disponibles. Por favor recarga la pgina.', 'error');
                 return;
             }
             
@@ -4172,7 +4397,7 @@ this.ocultarPestañasOtrasCiudades();
                 }
             }
             
-            console.log('📦 Pedido encontrado:', !!pedido, 'en bodega:', bodegaEncontrada);
+            console.log(' Pedido encontrado:', !!pedido, 'en bodega:', bodegaEncontrada);
             
             if (pedido) {
                 this.pedidoEditando = pedidoId;
@@ -4181,13 +4406,13 @@ this.ocultarPestañasOtrasCiudades();
                 }
                 this.llenarFormulario(pedido);
             } else {
-                console.error('❌ Pedido no encontrado:', pedidoId);
-                console.error('❌ Bodegas disponibles:', Object.keys(this.pedidosPorBodega));
+                console.error(' Pedido no encontrado:', pedidoId);
+                console.error(' Bodegas disponibles:', Object.keys(this.pedidosPorBodega));
                 this.mostrarNotificacion('Error: No se pudo encontrar el pedido para editar', 'error');
                 return;
             }
         } else {
-            // Modo creación
+            // Modo creacin
             this.pedidoEditando = null;
             if (title) {
                 title.textContent = `Nuevo Pedido - ${this.bodegaActual.toUpperCase()}`;
@@ -4204,7 +4429,7 @@ this.ocultarPestañasOtrasCiudades();
                 ciudadSelect.value = this.bodegaActual;
             }
             
-            // Establecer valor de domicilio según la ciudad de la bodega actual
+            // Establecer valor de domicilio segn la ciudad de la bodega actual
             const valorDomicilio = this.obtenerValorDomicilioPorCiudad(this.bodegaActual) || 
                                  valoresDomicilio[this.bodegaActual] || 4000;
             const valorDomicilioInput = document.getElementById('valorDomicilio');
@@ -4213,9 +4438,9 @@ this.ocultarPestañasOtrasCiudades();
             }
         }
 
-        console.log('✅ Mostrando modal del formulario');
+        console.log(' Mostrando modal del formulario');
         
-        // Asegurar que el DOM esté limpio antes de mostrar
+        // Asegurar que el DOM est limpio antes de mostrar
         document.body.classList.remove('modal-open');
         const backdrops = document.querySelectorAll('.modal-backdrop');
         backdrops.forEach(backdrop => backdrop.remove());
@@ -4227,7 +4452,7 @@ this.ocultarPestañasOtrasCiudades();
 
     // Llenar formulario con datos del pedido
     llenarFormulario(pedido) {
-        // Función auxiliar para formatear fecha para datetime-local input
+        // Funcin auxiliar para formatear fecha para datetime-local input
         const formatearFechaParaInput = (fecha) => {
             if (!fecha) return '';
             // Si ya tiene el formato correcto con T, solo tomar los primeros 16 caracteres
@@ -4241,7 +4466,7 @@ this.ocultarPestañasOtrasCiudades();
             return fecha;
         };
         
-        // Función auxiliar para llenar campo de forma segura
+        // Funcin auxiliar para llenar campo de forma segura
         const llenarCampo = (id, valor, esDatetime = false) => {
             const elemento = document.getElementById(id);
             if (elemento) {
@@ -4265,18 +4490,18 @@ this.ocultarPestañasOtrasCiudades();
         // Manejo especial para el campo ciudad (dropdown)
         const ciudadDropdown = document.getElementById('ciudad');
         if (ciudadDropdown && pedido.ciudad) {
-            // Verificar si la ciudad existe como opción (comparación insensible a mayúsculas)
+            // Verificar si la ciudad existe como opcin (comparacin insensible a maysculas)
             const opcionExiste = Array.from(ciudadDropdown.options).some(option => 
                 option.value.toLowerCase() === pedido.ciudad.toLowerCase()
             );
             
             if (!opcionExiste) {
-                // Agregar la ciudad como nueva opción si no existe
+                // Agregar la ciudad como nueva opcin si no existe
                 const nuevaOpcion = new Option(pedido.ciudad.charAt(0).toUpperCase() + pedido.ciudad.slice(1), pedido.ciudad);
                 ciudadDropdown.appendChild(nuevaOpcion);
             }
             
-            // Buscar la opción correcta (insensible a mayúsculas)
+            // Buscar la opcin correcta (insensible a maysculas)
             const opcionCorrecta = Array.from(ciudadDropdown.options).find(option => 
                 option.value.toLowerCase() === pedido.ciudad.toLowerCase()
             );
@@ -4310,7 +4535,7 @@ this.ocultarPestañasOtrasCiudades();
         this.cargarNovedadesDelPedido(pedido.id || pedido.guia);
     }
 
-    // Cargar novedades desde la BD para un pedido específico
+    // Cargar novedades desde la BD para un pedido especfico
     async cargarNovedadesDelPedido(pedidoId) {
         try {
             const response = await fetch(`http://localhost:3000/api/novedades/pedido/${pedidoId}`, {
@@ -4319,9 +4544,9 @@ this.ocultarPestañasOtrasCiudades();
             
             if (response.ok) {
                 const novedadesBD = await response.json();
-                console.log('📋 Novedades cargadas de BD:', novedadesBD);
+                console.log(' Novedades cargadas de BD:', novedadesBD);
 
-                // Normalizar novedades por número para mantener coherencia local
+                // Normalizar novedades por nmero para mantener coherencia local
                 const novedadesNormalizadas = [];
                 novedadesBD.forEach((novedad) => {
                     const numero = novedad.numero_novedad || 1;
@@ -4335,7 +4560,7 @@ this.ocultarPestañasOtrasCiudades();
                     }
                 });
 
-                // Completar espacios vacíos hasta 3
+                // Completar espacios vacos hasta 3
                 for (let i = 0; i < 3; i++) {
                     if (!novedadesNormalizadas[i]) {
                         novedadesNormalizadas[i] = { novedad: '', solucion: '' };
@@ -4369,20 +4594,20 @@ this.ocultarPestañasOtrasCiudades();
                 });
             }
         } catch (error) {
-            console.warn('⚠️ No se pudieron cargar novedades de BD:', error);
+            console.warn(' No se pudieron cargar novedades de BD:', error);
         }
     }
 
     // Cerrar modal de formulario
     cerrarModal() {
-        console.log('🚪 Cerrando modal principal...');
+        console.log(' Cerrando modal principal...');
         
         const modal = document.getElementById('pedidoModal');
         if (modal) {
             modal.style.display = 'none';
             modal.classList.remove('show'); // Remover clase show si existe
         } else {
-            console.warn('⚠️ Modal pedidoModal no encontrado para cerrar');
+            console.warn(' Modal pedidoModal no encontrado para cerrar');
         }
         
         document.body.style.overflow = 'auto';
@@ -4395,7 +4620,7 @@ this.ocultarPestañasOtrasCiudades();
         const backdrops = document.querySelectorAll('.modal-backdrop');
         backdrops.forEach(backdrop => backdrop.remove());
         
-        console.log('✅ Modal principal cerrado completamente');
+        console.log(' Modal principal cerrado completamente');
     }
 
     // Mostrar detalles del pedido
@@ -4414,7 +4639,7 @@ this.ocultarPestañasOtrasCiudades();
         }
         
         if (!pedido) {
-            console.error('❌ Pedido no encontrado para detalles:', pedidoId);
+            console.error(' Pedido no encontrado para detalles:', pedidoId);
             return;
         }
 
@@ -4430,10 +4655,10 @@ this.ocultarPestañasOtrasCiudades();
                 const pedidoBD = await response.json();
                 // Actualizar el pedido con datos de BD
                 pedido = { ...pedido, ...pedidoBD };
-                console.log('📦 Pedido cargado desde BD con historial:', pedido);
+                console.log(' Pedido cargado desde BD con historial:', pedido);
             }
         } catch (error) {
-            console.warn('⚠️ No se pudieron cargar datos del pedido desde BD:', error);
+            console.warn(' No se pudieron cargar datos del pedido desde BD:', error);
         }
 
         // Usar novedades de BD si existen, si no usar las locales
@@ -4448,7 +4673,7 @@ this.ocultarPestañasOtrasCiudades();
                     <span>${pedido.id}</span>
                 </div>
                 <div class="detalle-item">
-                    <strong>Guía:</strong>
+                    <strong>Gua:</strong>
                     <span>${pedido.guia || 'Sin asignar'}</span>
                 </div>
                 <div class="detalle-item">
@@ -4468,7 +4693,7 @@ this.ocultarPestañasOtrasCiudades();
                     <span>${pedido.celular}</span>
                 </div>
                 <div class="detalle-item full-width">
-                    <strong>Dirección:</strong>
+                    <strong>Direccin:</strong>
                     <span>${pedido.direccion}</span>
                 </div>
                 <div class="detalle-item">
@@ -4496,14 +4721,14 @@ this.ocultarPestañasOtrasCiudades();
                     <span class="estado-badge estado-${pedido.estado}">${this.obtenerTextoEstado(pedido.estado)}</span>
                 </div>
                 <div class="detalle-item">
-                    <strong>Último Cambio:</strong>
+                    <strong>ltimo Cambio:</strong>
                     <span>${pedido.fechaCambioEstado ? new Date(pedido.fechaCambioEstado).toLocaleString('es-CO') : 'N/A'}</span>
                 </div>
             </div>
             
             ${pedido.programacion ? `
                 <div style="margin: 20px 0;">
-                    <strong>Programación:</strong>
+                    <strong>Programacin:</strong>
                     <p style="margin-top: 5px; padding: 10px; background-color: #f8f9fa; border-radius: 5px;">${pedido.programacion}</p>
                 </div>
             ` : ''}
@@ -4517,13 +4742,13 @@ this.ocultarPestañasOtrasCiudades();
                                 <i class="fas fa-flag"></i> Novedad ${novedad.numero_novedad || index + 1}
                                 ${novedad.solucion ? '<span style="background: #28a745; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7em; margin-left: 10px;">SOLUCIONADA</span>' : '<span style="background: #ffc107; color: #856404; padding: 2px 8px; border-radius: 10px; font-size: 0.7em; margin-left: 10px;">PENDIENTE</span>'}
                             </h4>
-                            <p><strong>📌 Novedad:</strong> ${novedad.novedad}</p>
+                            <p><strong> Novedad:</strong> ${novedad.novedad}</p>
                             <small style="color: #666; font-style: italic;">
                                 <i class="fas fa-clock"></i> Registrada: ${novedad.fecha ? new Date(novedad.fecha).toLocaleString('es-CO') : (novedad.fecha_novedad ? new Date(novedad.fecha_novedad).toLocaleString('es-CO') : (novedad.fechaNovedad ? new Date(novedad.fechaNovedad).toLocaleString('es-CO') : 'Sin fecha'))}
                             </small>
                             ${novedad.solucion ? `
                                 <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #28a745;">
-                                    <p><strong>✅ Solución:</strong> ${novedad.solucion}</p>
+                                    <p><strong> Solucin:</strong> ${novedad.solucion}</p>
                                     <small style="color: #666; font-style: italic;">
                                         <i class="fas fa-check-circle"></i> Solucionada: ${novedad.fecha_solucion ? new Date(novedad.fecha_solucion).toLocaleString('es-CO') : (novedad.fechaSolucion ? new Date(novedad.fechaSolucion).toLocaleString('es-CO') : 'Sin fecha')}
                                     </small>
@@ -4576,7 +4801,7 @@ this.ocultarPestañasOtrasCiudades();
 
     // Eliminar pedido
     eliminarPedido(pedidoId) {
-        if (confirm('¿Estás seguro de que deseas eliminar este pedido?')) {
+        if (confirm('Ests seguro de que deseas eliminar este pedido?')) {
             this.pedidosPorBodega[this.bodegaActual] = this.pedidosPorBodega[this.bodegaActual]
                 .filter(p => p.id !== pedidoId);
             this.guardarPedidos();
@@ -4602,11 +4827,11 @@ this.ocultarPestañasOtrasCiudades();
         document.body.style.overflow = 'hidden';
     }
 
-    // Actualizar estadísticas
+    // Actualizar estadsticas
     actualizarEstadisticas() {
         const pedidosBodega = this.obtenerPedidosBodegaActual();
         
-        // Calcular estadísticas por estado
+        // Calcular estadsticas por estado
         const stats = {
             gestionada: pedidosBodega.filter(p => p.estado === 'gestionada').length,
             reparto: pedidosBodega.filter(p => p.estado === 'reparto' || p.estado === 'en_ruta').length,
@@ -4616,13 +4841,12 @@ this.ocultarPestañasOtrasCiudades();
             devuelta: pedidosBodega.filter(p => p.estado === 'devuelta').length,
             devolucion: pedidosBodega.filter(p => p.estado === 'devolucion').length,
             cancelado: pedidosBodega.filter(p => p.estado === 'cancelado').length,
-            cobroDomi: pedidosBodega.filter(p => p.estado === 'cobro-domi').length,
             pagado: pedidosBodega.filter(p => p.estado === 'pagado').length,
             solucionado: pedidosBodega.filter(p => p.estado === 'solucionado').length,
             total: pedidosBodega.length
         };
 
-        // Actualizar las métricas en la interfaz
+        // Actualizar las mtricas en la interfaz
         const updateElement = (id, value) => {
             const el = document.getElementById(id);
             if (el) el.textContent = value;
@@ -4636,7 +4860,6 @@ this.ocultarPestañasOtrasCiudades();
         updateElement('devueltaCount', stats.devuelta);
         updateElement('devolucionCount', stats.devolucion);
         updateElement('canceladoCount', stats.cancelado);
-        updateElement('cobroDomiCount', stats.cobroDomi);
         updateElement('pagadoCount', stats.pagado);
         updateElement('solucionadoCount', stats.solucionado);
         updateElement('totalCount', stats.total);
@@ -4656,7 +4879,6 @@ this.ocultarPestañasOtrasCiudades();
         setPct('devueltaPct', stats.devuelta);
         setPct('devolucionPct', stats.devolucion);
         setPct('canceladoPct', stats.cancelado);
-        setPct('cobroDomiPct', stats.cobroDomi);
         setPct('pagadoPct', stats.pagado);
         setPct('solucionadoPct', stats.solucionado);
         const totalPctEl = document.getElementById('totalPct');
@@ -4668,13 +4890,13 @@ this.ocultarPestañasOtrasCiudades();
         const tbody = document.getElementById('pedidosTableBody');
         let todosLosPedidos = pedidosFiltrados || this.obtenerPedidosBodegaActual();
         
-        // Guardar los pedidos actuales para la paginación
+        // Guardar los pedidos actuales para la paginacin
         this.pedidosActuales = todosLosPedidos;
         
-        // Calcular paginación
+        // Calcular paginacin
         this.calcularTotalPaginas();
         
-        // Obtener solo los pedidos de la página actual
+        // Obtener solo los pedidos de la pgina actual
         const inicio = (this.paginaActual - 1) * this.pedidosPorPagina;
         const fin = inicio + this.pedidosPorPagina;
         const pedidosPagina = todosLosPedidos.slice(inicio, fin);
@@ -4693,7 +4915,7 @@ this.ocultarPestañasOtrasCiudades();
         if (todosLosPedidos.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="12" style="text-align: center; padding: 40px; color: #666;">
+                    <td colspan="14" style="text-align: center; padding: 40px; color: #666;">
                         <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 10px; display: block;"></i>
                         No hay pedidos para mostrar
                     </td>
@@ -4711,7 +4933,7 @@ this.ocultarPestañasOtrasCiudades();
             const ciudadFormateada = pedido.ciudad ? pedido.ciudad.charAt(0).toUpperCase() + pedido.ciudad.slice(1) : 'N/A';
             const colorClass = pedido.colorTag ? `color-${pedido.colorTag}` : '';
             
-            // Obtener última novedad y última solución por separado
+            // Obtener ltima novedad y ltima solucin por separado
             const ultimaNovedad = this.obtenerUltimaNovedad(pedido);
             const ultimaSolucion = this.obtenerUltimaSolucion(pedido);
             
@@ -4722,12 +4944,16 @@ this.ocultarPestañasOtrasCiudades();
                     </td>
                     <td>
                         <strong>${pedido.id}</strong><br>
-                        ${pedido.guia ? `<small style="color: #666;">Guía: ${pedido.guia}</small>` : '<small style="color: #999;">Sin guía</small>'}
+                        ${pedido.guia ? `<small style="color: #666;">Gua: ${pedido.guia}</small>` : '<small style="color: #999;">Sin gua</small>'}
                     </td>
                     <td>
                         <div><strong>${pedido.cliente}</strong></div>
                         <small style="color: #666;"><i class="fas fa-phone"></i> ${pedido.celular || 'N/A'}</small><br>
                         <small style="color: #666;"><i class="fas fa-map-marker-alt"></i> ${(pedido.direccion || '').substring(0, 30)}${pedido.direccion && pedido.direccion.length > 30 ? '...' : ''}</small>
+                    </td>
+                    <td>
+                        <div><strong>${pedido.tiendaNombre || pedido.tienda_nombre || 'Sin tienda'}</strong></div>
+                        ${pedido.tiendaCedula ? `<small style="color: #666;">${pedido.tiendaCedula}</small>` : ''}
                     </td>
                     <td>
                         <div>${(pedido.producto || '').substring(0, 40)}${pedido.producto && pedido.producto.length > 40 ? '...' : ''}</div>
@@ -4762,7 +4988,7 @@ this.ocultarPestañasOtrasCiudades();
                         <div style="max-width: 150px; overflow: hidden; text-overflow: ellipsis;">
                             ${pedido.programacion ? 
                                 `<small style="color: #666;">${this.formatearProgramacion(pedido.programacion)}</small>` : 
-                                '<small style="color: #999;">Sin programación</small>'
+                                '<small style="color: #999;">Sin programacin</small>'
                             }
                         </div>
                     </td>
@@ -4776,7 +5002,7 @@ this.ocultarPestañasOtrasCiudades();
                     </td>
                     <td>
                         <div style="max-width: 180px; overflow: hidden; text-overflow: ellipsis;" title="${ultimaSolucion}">
-                            ${ultimaSolucion && ultimaSolucion !== 'Sin solución' ? 
+                            ${ultimaSolucion && ultimaSolucion !== 'Sin solucin' ? 
                                 `<small style="color: #28a745;"><i class="fas fa-check-circle"></i> ${ultimaSolucion.substring(0, 40)}${ultimaSolucion.length > 40 ? '...' : ''}</small>` : 
                                 '<small style="color: #999;">-</small>'
                             }
@@ -4784,7 +5010,7 @@ this.ocultarPestañasOtrasCiudades();
                     </td>
                     <td style="text-align: center;">
                         ${novedadesCount > 0 || solucionesCount > 0 ? 
-                            `<span class="novedades-count" style="background: #6c757d; color: white;" title="${novedadesCount} novedad(es), ${solucionesCount} solución(es)">${novedadesCount}/${solucionesCount}</span>` : 
+                            `<span class="novedades-count" style="background: #6c757d; color: white;" title="${novedadesCount} novedad(es), ${solucionesCount} solucin(es)">${novedadesCount}/${solucionesCount}</span>` : 
                             '<span style="color: #999;">0/0</span>'
                         }
                     </td>
@@ -4804,19 +5030,19 @@ this.ocultarPestañasOtrasCiudades();
             `;
         }).join('');
         
-        // Actualizar controles de paginación
+        // Actualizar controles de paginacin
         this.actualizarControlesPaginacion();
         
-        // Configurar eventos de la tabla después de renderizar
+        // Configurar eventos de la tabla despus de renderizar
         this.configurarEventosTabla();
     }
 
-    // Funciones de paginación
+    // Funciones de paginacin
     calcularTotalPaginas() {
         this.totalPaginas = Math.ceil(this.pedidosActuales.length / this.pedidosPorPagina);
         if (this.totalPaginas < 1) this.totalPaginas = 1;
         
-        // Asegurar que la página actual esté en rango válido
+        // Asegurar que la pgina actual est en rango vlido
         if (this.paginaActual > this.totalPaginas) {
             this.paginaActual = this.totalPaginas;
         }
@@ -4826,7 +5052,7 @@ this.ocultarPestañasOtrasCiudades();
     }
 
     actualizarControlesPaginacion() {
-        // Actualizar información de paginación
+        // Actualizar informacin de paginacin
         const totalPedidos = this.pedidosActuales.length;
         const inicio = totalPedidos === 0 ? 0 : (this.paginaActual - 1) * this.pedidosPorPagina + 1;
         const fin = Math.min(this.paginaActual * this.pedidosPorPagina, totalPedidos);
@@ -4847,29 +5073,29 @@ this.ocultarPestañasOtrasCiudades();
             btnSiguiente.disabled = this.paginaActual >= this.totalPaginas;
         }
 
-        // Actualizar input de ir a página
+        // Actualizar input de ir a pgina
         const inputIrAPagina = document.getElementById('irAPaginaInput');
         if (inputIrAPagina) {
             inputIrAPagina.max = this.totalPaginas;
             inputIrAPagina.value = this.paginaActual;
         }
 
-        // Generar números de página
+        // Generar nmeros de pgina
         this.generarNumerosPagina();
     }
 
-    // Configurar eventos de la tabla después de renderizar
+    // Configurar eventos de la tabla despus de renderizar
     configurarEventosTabla() {
-        // Event listeners para checkboxes de selección múltiple
+        // Event listeners para checkboxes de seleccin mltiple
         document.querySelectorAll('.pedido-checkbox').forEach(checkbox => {
             checkbox.addEventListener('change', (e) => {
                 const pedidoId = e.target.dataset.pedidoId;
                 this.togglePedidoSelection(pedidoId);
-                console.log('✅ Checkbox cambiado para pedido:', pedidoId);
+                console.log(' Checkbox cambiado para pedido:', pedidoId);
             });
         });
 
-        // Event listeners para botones de acción
+        // Event listeners para botones de accin
         document.querySelectorAll('.btn-accion[data-action="detalle"]').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const pedidoId = e.currentTarget.dataset.pedidoId;
@@ -4884,7 +5110,7 @@ this.ocultarPestañasOtrasCiudades();
             });
         });
 
-        console.log('🔧 Eventos de tabla configurados');
+        console.log(' Eventos de tabla configurados');
     }
 
     generarNumerosPagina() {
@@ -4904,7 +5130,7 @@ this.ocultarPestañasOtrasCiudades();
             inicio = Math.max(1, fin - maxVisible + 1);
         }
 
-        // Mostrar primera página si no está visible
+        // Mostrar primera pgina si no est visible
         if (inicio > 1) {
             this.crearBotonPagina(1);
             if (inicio > 2) {
@@ -4912,12 +5138,12 @@ this.ocultarPestañasOtrasCiudades();
             }
         }
 
-        // Mostrar páginas del rango
+        // Mostrar pginas del rango
         for (let i = inicio; i <= fin; i++) {
             this.crearBotonPagina(i);
         }
 
-        // Mostrar última página si no está visible
+        // Mostrar ltima pgina si no est visible
         if (fin < this.totalPaginas) {
             if (fin < this.totalPaginas - 1) {
                 this.crearPuntosSuspensivos();
@@ -4961,7 +5187,7 @@ this.ocultarPestañasOtrasCiudades();
     }
 
     cambiarRegistrosPorPagina(cantidad) {
-        // Validar: mínimo 20, máximo 100
+        // Validar: mnimo 20, mximo 100
         cantidad = Math.max(20, Math.min(100, parseInt(cantidad) || 20));
         this.pedidosPorPagina = cantidad;
         localStorage.setItem('adminPedidosPorPagina', cantidad);
@@ -4976,6 +5202,7 @@ this.ocultarPestañasOtrasCiudades();
     // Filtrar pedidos
     filtrarPedidos() {
         const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const filterTienda = (document.getElementById('filterTienda')?.value || '').toLowerCase().trim();
         const estadosSeleccionados = this.obtenerEstadosSeleccionadosFiltro();
         const filterFecha = document.getElementById('filterFecha').value;
         const colorSeleccionado = document.getElementById('filtroColor').value;
@@ -4987,18 +5214,21 @@ this.ocultarPestañasOtrasCiudades();
                 (pedido.cliente && pedido.cliente.toLowerCase().includes(searchTerm)) ||
                 (pedido.celular && pedido.celular.toLowerCase().includes(searchTerm));
 
+            const matchTienda = !filterTienda ||
+                (pedido.tiendaNombre || pedido.tienda_nombre || '').toLowerCase().includes(filterTienda);
+
             // Si no hay estados seleccionados, mostrar todos
             const matchEstado = estadosSeleccionados.length === 0 || estadosSeleccionados.includes(pedido.estado);
 
-            // Filtro inteligente por fecha según estado
+            // Filtro inteligente por fecha segn estado
             let matchFecha = true;
             if (filterFecha) {
-                // Si hay un estado específico seleccionado y fecha, filtrar por fecha del estado
+                // Si hay un estado especfico seleccionado y fecha, filtrar por fecha del estado
                 if (estadosSeleccionados.length === 1) {
                     const estadoSeleccionado = estadosSeleccionados[0];
                     matchFecha = this.pedidoCambioAEstadoEnFecha(pedido, estadoSeleccionado, filterFecha);
                 } else {
-                    // Si no hay estado específico o hay múltiples, usar fecha de creación
+                    // Si no hay estado especfico o hay mltiples, usar fecha de creacin
                     const fechaCreacion = this.convertirFechaAISO(pedido.fechaHoraSubida);
                     matchFecha = fechaCreacion === filterFecha;
                 }
@@ -5006,47 +5236,47 @@ this.ocultarPestañasOtrasCiudades();
             
             const matchColor = colorSeleccionado === '' || pedido.colorTag === colorSeleccionado;
 
-            return matchSearch && matchEstado && matchFecha && matchColor;
+            return matchSearch && matchTienda && matchEstado && matchFecha && matchColor;
         });
 
-        // Reiniciar paginación al aplicar filtros
+        // Reiniciar paginacin al aplicar filtros
         this.paginaActual = 1;
         this.renderizarTabla(pedidosFiltrados);
     }
 
-    // Función auxiliar para verificar si un pedido cambió a un estado en una fecha específica
+    // Funcin auxiliar para verificar si un pedido cambi a un estado en una fecha especfica
     pedidoCambioAEstadoEnFecha(pedido, estado, fecha) {
-        console.log('🔍 Verificando pedido:', pedido.id, 'Estado actual:', pedido.estado, 'Estado buscado:', estado, 'Fecha buscada:', fecha);
+        console.log(' Verificando pedido:', pedido.id, 'Estado actual:', pedido.estado, 'Estado buscado:', estado, 'Fecha buscada:', fecha);
         
-        // Primero verificar si el pedido está en el estado buscado
+        // Primero verificar si el pedido est en el estado buscado
         if (pedido.estado !== estado) {
-            console.log('❌ Pedido no está en estado', estado, '(está en', pedido.estado, ')');
+            console.log(' Pedido no est en estado', estado, '(est en', pedido.estado, ')');
             return false;
         }
         
-        // Si el pedido está en el estado correcto, verificar la fecha
-        console.log('✅ Pedido está en estado correcto, verificando fecha...');
+        // Si el pedido est en el estado correcto, verificar la fecha
+        console.log(' Pedido est en estado correcto, verificando fecha...');
         
         // ESPECIAL: Para estado "entregada", usar la columna fechaEntrega
         if (estado === 'entregada' && pedido.fechaEntrega) {
             const fechaEntrega = this.convertirFechaAISO(pedido.fechaEntrega);
-            console.log('📅 Usando fecha de entrega específica:', fechaEntrega, 'vs', fecha);
-            console.log('📅 Fecha de entrega original:', pedido.fechaEntrega);
+            console.log(' Usando fecha de entrega especfica:', fechaEntrega, 'vs', fecha);
+            console.log(' Fecha de entrega original:', pedido.fechaEntrega);
             const resultado = fechaEntrega === fecha;
-            console.log('📅 Resultado de comparación:', resultado);
+            console.log(' Resultado de comparacin:', resultado);
             return resultado;
         }
         
-        // 1. Verificar en el historial de estados (más confiable)
+        // 1. Verificar en el historial de estados (ms confiable)
         if (pedido.historialEstados && pedido.historialEstados.length > 0) {
-            console.log('📚 Revisando historial:', pedido.historialEstados);
+            console.log(' Revisando historial:', pedido.historialEstados);
             
-            // Buscar el último cambio a este estado
+            // Buscar el ltimo cambio a este estado
             const cambiosAEstado = pedido.historialEstados.filter(h => h.estado === estado);
             if (cambiosAEstado.length > 0) {
-                const ultimoCambio = cambiosAEstado[cambiosAEstado.length - 1]; // Tomar el más reciente
+                const ultimoCambio = cambiosAEstado[cambiosAEstado.length - 1]; // Tomar el ms reciente
                 const fechaCambio = this.convertirFechaAISO(ultimoCambio.fecha);
-                console.log('📅 Fecha del historial:', fechaCambio, 'vs', fecha);
+                console.log(' Fecha del historial:', fechaCambio, 'vs', fecha);
                 return fechaCambio === fecha;
             }
         }
@@ -5054,22 +5284,22 @@ this.ocultarPestañasOtrasCiudades();
         // 2. Fallback: usar fechaCambioEstado del pedido
         if (pedido.fechaCambioEstado) {
             const fechaCambio = this.convertirFechaAISO(pedido.fechaCambioEstado);
-            console.log('📅 Fecha de cambio estado:', fechaCambio, 'vs', fecha);
+            console.log(' Fecha de cambio estado:', fechaCambio, 'vs', fecha);
             return fechaCambio === fecha;
         }
         
-        // 3. Fallback final: usar fecha de creación para estados iniciales
+        // 3. Fallback final: usar fecha de creacin para estados iniciales
         if (estado === 'gestionada') {
             const fechaCreacion = this.convertirFechaAISO(pedido.fechaHoraSubida);
-            console.log('📅 Fecha de creación (para gestionada):', fechaCreacion, 'vs', fecha);
+            console.log(' Fecha de creacin (para gestionada):', fechaCreacion, 'vs', fecha);
             return fechaCreacion === fecha;
         }
         
-        console.log('❌ No se encontró fecha de cambio para el estado');
+        console.log(' No se encontr fecha de cambio para el estado');
         return false;
     }
 
-    // Convertir fecha a formato ISO (YYYY-MM-DD) para comparación
+    // Convertir fecha a formato ISO (YYYY-MM-DD) para comparacin
     convertirFechaAISO(fecha) {
         if (!fecha) return null;
         
@@ -5103,10 +5333,11 @@ this.ocultarPestañasOtrasCiudades();
     }
 
     // Exportar a Excel con filtros
-    exportarAExcel(estadosSeleccionados = [], incluirFechaReparto = true, incluirHistorial = true, fechaEntrega = null) {
-        console.log('🚀 Iniciando exportación a Excel');
+    exportarAExcel(estadosSeleccionados = [], incluirFechaReparto = true, incluirHistorial = true, fechaEntrega = null, filtroTienda = '') {
+        console.log(' Iniciando exportacin a Excel');
         console.log('Estados seleccionados:', estadosSeleccionados);
         console.log('Fecha de entrega para filtrar:', fechaEntrega);
+        console.log('Filtro de tienda:', filtroTienda);
         
         let pedidos = this.obtenerPedidosBodegaActual();
         console.log('Todos los pedidos de la bodega:', pedidos);
@@ -5114,7 +5345,7 @@ this.ocultarPestañasOtrasCiudades();
         // Aplicar filtro de estados si se especifica
         if (estadosSeleccionados.length > 0) {
             pedidos = pedidos.filter(p => estadosSeleccionados.includes(p.estado));
-            console.log('Pedidos después del filtro de estado:', pedidos);
+            console.log('Pedidos despus del filtro de estado:', pedidos);
         }
         
         // Aplicar filtro de fecha de entrega solo para pedidos entregados
@@ -5133,18 +5364,28 @@ this.ocultarPestañasOtrasCiudades();
                 // Mantener todos los otros estados sin filtro de fecha
                 return true;
             });
-            console.log('Pedidos después del filtro de fecha de entrega:', pedidos);
+            console.log('Pedidos despus del filtro de fecha de entrega:', pedidos);
+        }
+
+        // Aplicar filtro por tienda
+        if (filtroTienda) {
+            pedidos = pedidos.filter(p => {
+                const nombre = (p.tiendaNombre || p.tienda_nombre || '').toLowerCase();
+                const cedula = (p.tiendaCedula || p.tienda_cedula || '').toLowerCase();
+                return nombre.includes(filtroTienda) || cedula.includes(filtroTienda);
+            });
+            console.log('Pedidos despus del filtro de tienda:', pedidos);
         }
 
         if (pedidos.length === 0) {
-            console.log('❌ No hay pedidos para exportar');
+            console.log(' No hay pedidos para exportar');
             this.mostrarNotificacion('No hay pedidos para exportar con los filtros seleccionados', 'warning');
             return;
         }
         
-        console.log(`✅ Se exportarán ${pedidos.length} pedidos`);
+        console.log(` Se exportarn ${pedidos.length} pedidos`);
 
-        // Preparar datos básicos para Excel
+        // Preparar datos bsicos para Excel
         console.log('Pedidos a exportar:', pedidos.length);
         
         const datosExcel = pedidos.map((pedido, index) => {
@@ -5181,35 +5422,37 @@ this.ocultarPestañasOtrasCiudades();
                 
                 const fila = {
                     'ID': String(pedido.id || ''),
-                    'Guía': String(pedido.guia || ''),
+                    'Gua': String(pedido.guia || ''),
                     'Fecha Subida': fechaFormateada,
                     'Cliente': String(pedido.cliente || ''),
+                    'Tienda': String(pedido.tiendaNombre || pedido.tienda_nombre || ''),
                     'Celular': String(pedido.celular || ''),
-                    'Dirección': String(pedido.direccion || ''),
+                    'Direccin': String(pedido.direccion || ''),
                     'Ciudad': String(pedido.ciudad || ''),
                     'Producto': String(pedido.producto || ''),
                     'Estado': String(pedido.estado || '').toUpperCase(),
                     'Fecha de Entrega': fechaEntregaFormateada || '-',
-                    'Última Novedad': this.obtenerUltimaNovedad(pedido),
-                    'Última Solución': this.obtenerUltimaSolucion(pedido),
+                    'ltima Novedad': this.obtenerUltimaNovedad(pedido),
+                    'ltima Solucin': this.obtenerUltimaSolucion(pedido),
                     'Recaudo': `$${(pedido.recaudo || 0).toLocaleString('es-CO')}`,
                     'Valor Domicilio': `$${(pedido.valorDomicilio || 0).toLocaleString('es-CO')}`,
                     'Total a Pagar': `$${(pedido.totalPagar || 0).toLocaleString('es-CO')}`
                 };
                 
-                console.log(`✅ Fila ${index + 1} generada`);
+                console.log(` Fila ${index + 1} generada`);
                 return fila;
                 
             } catch (error) {
-                console.error(`❌ Error procesando pedido ${index + 1}:`, error);
-                // Devolver fila básica en caso de error
+                console.error(` Error procesando pedido ${index + 1}:`, error);
+                // Devolver fila bsica en caso de error
                 return {
                     'ID': String(pedido.id || ''),
-                    'Guía': String(pedido.guia || ''),
+                    'Gua': String(pedido.guia || ''),
                     'Fecha Subida': String(pedido.fechaHoraSubida || ''),
                     'Cliente': String(pedido.cliente || ''),
+                    'Tienda': String(pedido.tiendaNombre || pedido.tienda_nombre || ''),
                     'Celular': String(pedido.celular || ''),
-                    'Dirección': String(pedido.direccion || ''),
+                    'Direccin': String(pedido.direccion || ''),
                     'Ciudad': String(pedido.ciudad || ''),
                     'Producto': String(pedido.producto || ''),
                     'Estado': String(pedido.estado || '').toUpperCase(),
@@ -5220,20 +5463,21 @@ this.ocultarPestañasOtrasCiudades();
             }
         });
         
-        console.log('✅ Datos Excel generados:', datosExcel.length, 'filas');
+        console.log(' Datos Excel generados:', datosExcel.length, 'filas');
 
         // Crear libro de Excel
         const workbook = XLSX.utils.book_new();
         const worksheet = XLSX.utils.json_to_sheet(datosExcel);
 
-        // Ajustar ancho de columnas para datos básicos
+        // Ajustar ancho de columnas para datos bsicos
         const columnWidths = [
             { wch: 10 }, // ID
-            { wch: 20 }, // Guía
+            { wch: 20 }, // Gua
             { wch: 18 }, // Fecha Subida
             { wch: 25 }, // Cliente
+            { wch: 25 }, // Tienda
             { wch: 15 }, // Celular
-            { wch: 35 }, // Dirección
+            { wch: 35 }, // Direccin
             { wch: 15 }, // Ciudad
             { wch: 30 }, // Producto
             { wch: 12 }, // Estado
@@ -5244,7 +5488,7 @@ this.ocultarPestañasOtrasCiudades();
 
         worksheet['!cols'] = columnWidths;
 
-        // Agregar hoja al libro (máximo 31 caracteres)
+        // Agregar hoja al libro (mximo 31 caracteres)
         const bodegaCapitalizada = this.bodegaActual.charAt(0).toUpperCase() + 
             this.bodegaActual.slice(1);
         
@@ -5266,7 +5510,7 @@ this.ocultarPestañasOtrasCiudades();
             nombreHoja = nombreHoja.substring(0, 31);
         }
         
-        console.log('📋 Nombre de hoja Excel:', nombreHoja, `(${nombreHoja.length} caracteres)`);
+        console.log(' Nombre de hoja Excel:', nombreHoja, `(${nombreHoja.length} caracteres)`);
         
         XLSX.utils.book_append_sheet(workbook, worksheet, nombreHoja);
 
@@ -5284,19 +5528,19 @@ this.ocultarPestañasOtrasCiudades();
         
         nombreArchivo += '.xlsx';
 
-        console.log('📁 Generando archivo:', nombreArchivo);
-        console.log('📊 Workbook:', workbook);
+        console.log(' Generando archivo:', nombreArchivo);
+        console.log(' Workbook:', workbook);
         
         try {
             XLSX.writeFile(workbook, nombreArchivo);
-            console.log('✅ Archivo Excel generado exitosamente');
+            console.log(' Archivo Excel generado exitosamente');
         } catch (error) {
-            console.error('❌ Error al generar el archivo:', error);
+            console.error(' Error al generar el archivo:', error);
             this.mostrarNotificacion('Error al generar el archivo Excel: ' + error.message, 'error');
             return;
         }
 
-        // Mostrar notificación de éxito
+        // Mostrar notificacin de xito
         let mensaje = `${pedidos.length} pedidos de ${bodegaCapitalizada} exportados a Excel`;
         if (estadosSeleccionados.length > 0) {
             if (estadosSeleccionados.length === 1) {
@@ -5321,9 +5565,9 @@ this.ocultarPestañasOtrasCiudades();
         this.mostrarNotificacion('Datos de todas las bodegas exportados exitosamente', 'success');
     }
 
-    // Mostrar modal de importación
+    // Mostrar modal de importacin
     mostrarImportar() {
-        console.log('🔄 Abriendo modal de importación...');
+        console.log(' Abriendo modal de importacin...');
         const modal = document.getElementById('importarModal');
         modal.style.display = 'block';
         document.body.style.overflow = 'hidden';
@@ -5335,7 +5579,7 @@ this.ocultarPestañasOtrasCiudades();
         document.getElementById('vistaPrevia').style.display = 'none';
         document.getElementById('btnImportar').disabled = true;
         
-        console.log('📁 FileInput encontrado:', !!fileInput);
+        console.log(' FileInput encontrado:', !!fileInput);
         
         // Reconfigurar event listener del fileInput para asegurar que funcione
         // Remover cualquier listener previo y agregar uno nuevo
@@ -5343,22 +5587,22 @@ this.ocultarPestañasOtrasCiudades();
         fileInput.parentNode.replaceChild(newFileInput, fileInput);
         newFileInput.addEventListener('change', manejarArchivoSeleccionado);
         
-        // También reconfigurar el uploadBox para que use el nuevo input
+        // Tambin reconfigurar el uploadBox para que use el nuevo input
         const uploadBox = document.getElementById('uploadBox');
         if (uploadBox) {
             // Remover listeners previos del uploadBox
             const newUploadBox = uploadBox.cloneNode(true);
             uploadBox.parentNode.replaceChild(newUploadBox, uploadBox);
             newUploadBox.addEventListener('click', () => {
-                console.log('📁 UploadBox clicked, abriendo selector de archivos...');
+                console.log(' UploadBox clicked, abriendo selector de archivos...');
                 document.getElementById('fileInput').click();
             });
         }
         
-        console.log('✅ Modal de importación abierto, event listeners reconfigurados');
+        console.log(' Modal de importacin abierto, event listeners reconfigurados');
     }
 
-    // Cerrar modal de importación
+    // Cerrar modal de importacin
     cerrarImportarModal() {
         const modal = document.getElementById('importarModal');
         modal.style.display = 'none';
@@ -5373,26 +5617,26 @@ this.ocultarPestañasOtrasCiudades();
         datosPreparados.forEach((fila, index) => {
             try {
                 // Debug de datos de entrada
-                console.log(`🔍 DEBUG: Fila ${index + 1}:`, fila);
-                console.log(`🔍 DEBUG: Celular (fila[1]):`, fila[1]);
-                console.log(`🔍 DEBUG: Recaudo (fila[5]):`, fila[5]);
+                console.log(` DEBUG: Fila ${index + 1}:`, fila);
+                console.log(` DEBUG: Celular (fila[1]):`, fila[1]);
+                console.log(` DEBUG: Recaudo (fila[5]):`, fila[5]);
                 
-                // Mapear columnas según el formato esperado
+                // Mapear columnas segn el formato esperado
                 const pedido = {
                     fechaHoraSubida: pedidosManager.obtenerFechaHoraLocal(),
                     fechaReparto: '',
-                    guia: fila[0] || '', // Domicilio (Guía)
+                    guia: fila[0] || '', // Domicilio (Gua)
                     cliente: fila[2] || '', // Cliente
                     celular: fila[1] || '', // Contacto (Celular)
-                    direccion: fila[3] || '', // Dirección
+                    direccion: fila[3] || '', // Direccin
                     ciudad: this.normalizarCiudad(fila[4]) || this.bodegaActual, // Ciudad
                     producto: fila[6] || '', // Contiene (Producto)
                     recaudo: this.parseNumber(fila[5]) || 0, // Recauda
                     valorDomicilio: this.obtenerValorDomicilio(this.normalizarCiudad(fila[4])),
-                    totalPagar: 0, // Se calculará después
+                    totalPagar: 0, // Se calcular despus
                     estado: fila[7] ? fila[7].toLowerCase() : 'gestionada', // Estado (columna 8, opcional)
                     programacion: '',
-                    usuario_id: this.sesionActual?.id || null, // ID del usuario que está creando el pedido
+                    usuario_id: this.sesionActual?.id || null, // ID del usuario que est creando el pedido
                     novedades: [
                         { novedad: '', solucion: '', fechaNovedad: '', fechaSolucion: '' },
                         { novedad: '', solucion: '', fechaNovedad: '', fechaSolucion: '' },
@@ -5405,7 +5649,7 @@ this.ocultarPestañasOtrasCiudades();
                 if (fila[8] && fila[8].trim() !== '') {
                     // Intentar parsear la fecha del archivo
                     const fechaTexto = fila[8].trim();
-                    console.log('📅 Parseando fecha del archivo:', fechaTexto);
+                    console.log(' Parseando fecha del archivo:', fechaTexto);
                     
                     // Formatos soportados: YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY
                     const formatosFecha = [
@@ -5429,30 +5673,30 @@ this.ocultarPestañasOtrasCiudades();
                             const fechaObj = new Date(year, month - 1, day, 12, 0, 0); // 12:00 PM
                             if (!isNaN(fechaObj.getTime())) {
                                 fechaEstado = fechaObj.toISOString();
-                                console.log('✅ Fecha parseada correctamente:', fechaEstado);
+                                console.log(' Fecha parseada correctamente:', fechaEstado);
                                 break;
                             }
                         }
                     }
                     
                     if (!fechaEstado) {
-                        console.warn('⚠️ No se pudo parsear la fecha:', fechaTexto, 'usando fecha actual');
+                        console.warn(' No se pudo parsear la fecha:', fechaTexto, 'usando fecha actual');
                     }
                 }
 
                 // Calcular total
                 pedido.totalPagar = pedido.recaudo - pedido.valorDomicilio;
 
-                // Validar datos mínimos requeridos
+                // Validar datos mnimos requeridos
                 if (!pedido.cliente || !pedido.celular || !pedido.direccion) {
-                    errores.push(`Fila ${index + 1}: Faltan datos obligatorios (Cliente, Celular o Dirección)`);
+                    errores.push(`Fila ${index + 1}: Faltan datos obligatorios (Cliente, Celular o Direccin)`);
                     return;
                 }
 
-                // Usar la guía como ID en lugar de generar uno automático
+                // Usar la gua como ID en lugar de generar uno automtico
                 pedido.id = pedido.guia || this.generarIdPedido();
                 
-                // Determinar bodega según la ciudad del pedido
+                // Determinar bodega segn la ciudad del pedido
                 let bodegaDestino = this.bodegaActual; // Por defecto
                 
                 if (pedido.ciudad) {
@@ -5461,24 +5705,24 @@ this.ocultarPestañasOtrasCiudades();
                     if (this.bodegas.includes(ciudadNormalizada)) {
                         bodegaDestino = ciudadNormalizada;
                     }
-                    // Para ciudades específicas, mapear a bodegas conocidas
+                    // Para ciudades especficas, mapear a bodegas conocidas
                     else if (ciudadNormalizada.includes('cali') || ciudadNormalizada === 'jamundi' || ciudadNormalizada === 'palmira' || ciudadNormalizada === 'rozo') {
                         bodegaDestino = 'cali';
                     }
                 }
                 
                 pedido.bodega = bodegaDestino;
-                console.log(`📦 Pedido ${pedido.id} (${pedido.ciudad}) → Bodega: ${bodegaDestino}`);
+                console.log(` Pedido ${pedido.id} (${pedido.ciudad})  Bodega: ${bodegaDestino}`);
                 
-                // Usar fecha personalizada si está disponible, sino fecha actual
+                // Usar fecha personalizada si est disponible, sino fecha actual
                 const fechaParaEstado = fechaEstado || new Date().toISOString();
                 pedido.fechaCambioEstado = fechaParaEstado;
                 
-                // Si hay estado específico en el archivo, crear historial con fecha personalizada
+                // Si hay estado especfico en el archivo, crear historial con fecha personalizada
                 pedido.historialEstados = [{
                     estado: pedido.estado,
                     fecha: fechaParaEstado,
-                    usuario: fechaEstado ? 'Importación con fecha' : 'Importación'
+                    usuario: fechaEstado ? 'Importacin con fecha' : 'Importacin'
                 }];
 
                 if (!this.pedidosPorBodega[bodegaDestino]) {
@@ -5504,7 +5748,7 @@ this.ocultarPestañasOtrasCiudades();
         if (errores.length > 0) {
             mensaje += `\n\nErrores encontrados:\n${errores.slice(0, 5).join('\n')}`;
             if (errores.length > 5) {
-                mensaje += `\n... y ${errores.length - 5} errores más`;
+                mensaje += `\n... y ${errores.length - 5} errores ms`;
             }
         }
 
@@ -5523,48 +5767,43 @@ this.ocultarPestañasOtrasCiudades();
         );
         
         if (ciudadConfigurada) {
-            return ciudadConfigurada.nombre; // Devolver el nombre exacto como está configurado
+            return ciudadConfigurada.nombre; // Devolver el nombre exacto como est configurado
         }
         
         // Si no existe, normalizar y buscar coincidencias
+        // Si no existe, normalizar y buscar coincidencias
         const ciudadLimpia = ciudadOriginal.toLowerCase()
-            .replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i')
-            .replace(/ó/g, 'o').replace(/ú/g, 'u').replace(/ñ/g, 'n');
+            .replace(/[\u00e1\u00e0\u00e2\u00e4]/g, 'a')
+            .replace(/[\u00e9\u00e8\u00ea\u00eb]/g, 'e')
+            .replace(/[\u00ed\u00ec\u00ee\u00ef]/g, 'i')
+            .replace(/[\u00f3\u00f2\u00f4\u00f6]/g, 'o')
+            .replace(/[\u00fa\u00f9\u00fb\u00fc]/g, 'u')
+            .replace(/[\u00f1]/g, 'n');
 
-        // Buscar coincidencia parcial en ciudades configuradas
-        const coincidenciaParcial = this.ciudades.find(c => 
-            c.nombre.toLowerCase().includes(ciudadLimpia) ||
-            ciudadLimpia.includes(c.nombre.toLowerCase())
-        );
-        
-        if (coincidenciaParcial) {
-            return coincidenciaParcial.nombre; // Devolver el nombre configurado
-        }
-
-        // Mapear ciudades comunes solo si no están configuradas
+        // Mapear ciudades comunes solo si no estan configuradas
         const mapeoCiudades = {
             'cali': 'Cali',
-            'bogota': 'Bogotá',
-            'bogotá': 'Bogotá',
-            'medellin': 'Medellín',
-            'medellín': 'Medellín',
+            'bogota': 'Bogota',
+            'bogot': 'Bogota',
+            'medellin': 'Medellin',
+            'medelln': 'Medellin',
             'barranquilla': 'Barranquilla',
             'cartagena': 'Cartagena',
             'bucaramanga': 'Bucaramanga',
             'pereira': 'Pereira',
-            'ibague': 'Ibagué',
-            'ibagué': 'Ibagué',
-            'cucuta': 'Cúcuta',
-            'cúcuta': 'Cúcuta',
+            'ibague': 'Ibague',
+            'ibagu': 'Ibague',
+            'cucuta': 'Cucuta',
+            'ccuta': 'Cucuta',
             'santa marta': 'Santa Marta',
             'santamarta': 'Santa Marta',
             'neiva': 'Neiva',
             'valledupar': 'Valledupar',
             'manizales': 'Manizales',
             'pasto': 'Pasto',
-            'popayan': 'Popayán',
-            'popayán': 'Popayán',
-            'tunja': 'Tunja',
+            'popayan': 'Popayan',
+            'popayn': 'Popayan',
+            'tunja': 'Tunja'
         };
 
         return mapeoCiudades[ciudadLimpia] || ciudadOriginal;
@@ -5593,27 +5832,27 @@ this.ocultarPestañasOtrasCiudades();
             return ciudadParcial.valorDomicilio;
         }
         
-        // Como última opción, usar la función anterior
+        // Como ltima opcin, usar la funcin anterior
         const valorConfiguracion = this.obtenerValorDomicilioPorCiudad(ciudad);
         if (valorConfiguracion > 0) {
             return valorConfiguracion;
         }
         
-        // Si no está en configuración, usar valores por defecto
+        // Si no est en configuracin, usar valores por defecto
         return valoresDomicilio[ciudad] || 4000;
     }
 
-    // Parsear número desde string
+    // Parsear nmero desde string
     parseNumber(valor) {
         if (!valor) return 0;
         
         // Convertir a string para procesamiento
         const valorStr = valor.toString().trim();
         
-        // Si está vacío, retornar 0
+        // Si est vaco, retornar 0
         if (valorStr === '') return 0;
         
-        console.log('🔍 DEBUG: parseNumber entrada:', valorStr);
+        console.log(' DEBUG: parseNumber entrada:', valorStr);
         
         // En Colombia se usa punto para miles y coma para decimales
         // Ejemplos: 40.000 = 40000, 40.000,50 = 40000.50
@@ -5631,42 +5870,42 @@ this.ocultarPestañasOtrasCiudades();
         }
         
         const resultado = parseFloat(numeroLimpio) || 0;
-        console.log('🔍 DEBUG: parseNumber salida:', resultado);
+        console.log(' DEBUG: parseNumber salida:', resultado);
         return resultado;
     }
 
-    // Obtener la novedad más actualizada (prioriza soluciones sobre novedades)
+    // Obtener la novedad ms actualizada (prioriza soluciones sobre novedades)
     obtenerUltimaNovedadSolucion(pedido) {
         if (!pedido.novedades || !Array.isArray(pedido.novedades)) {
             return '';
         }
 
-        // Buscar la solución más reciente (de la última hacia la primera)
+        // Buscar la solucin ms reciente (de la ltima hacia la primera)
         for (let i = pedido.novedades.length - 1; i >= 0; i--) {
             const novedad = pedido.novedades[i];
             if (novedad.solucion && novedad.solucion.trim() !== '') {
-                return `✅ ${novedad.solucion}`;
+                return ` ${novedad.solucion}`;
             }
         }
 
-        // Si no hay soluciones, buscar la novedad más reciente
+        // Si no hay soluciones, buscar la novedad ms reciente
         for (let i = pedido.novedades.length - 1; i >= 0; i--) {
             const novedad = pedido.novedades[i];
             if (novedad.novedad && novedad.novedad.trim() !== '') {
-                return `⚠️ ${novedad.novedad}`;
+                return ` ${novedad.novedad}`;
             }
         }
 
         return 'Sin novedades';
     }
 
-    // Obtener solo la última novedad (para exportación)
+    // Obtener solo la ltima novedad (para exportacin)
     obtenerUltimaNovedad(pedido) {
         if (!pedido.novedades || !Array.isArray(pedido.novedades)) {
             return 'Sin novedades';
         }
 
-        // Buscar la novedad más reciente (de la última hacia la primera)
+        // Buscar la novedad ms reciente (de la ltima hacia la primera)
         for (let i = pedido.novedades.length - 1; i >= 0; i--) {
             const novedad = pedido.novedades[i];
             if (novedad.novedad && novedad.novedad.trim() !== '') {
@@ -5677,13 +5916,13 @@ this.ocultarPestañasOtrasCiudades();
         return 'Sin novedades';
     }
 
-    // Obtener solo la última solución (para exportación)
+    // Obtener solo la ltima solucin (para exportacin)
     obtenerUltimaSolucion(pedido) {
         if (!pedido.novedades || !Array.isArray(pedido.novedades)) {
-            return 'Sin solución';
+            return 'Sin solucin';
         }
 
-        // Buscar la solución más reciente (de la última hacia la primera)
+        // Buscar la solucin ms reciente (de la ltima hacia la primera)
         for (let i = pedido.novedades.length - 1; i >= 0; i--) {
             const novedad = pedido.novedades[i];
             if (novedad.solucion && novedad.solucion.trim() !== '') {
@@ -5691,12 +5930,12 @@ this.ocultarPestañasOtrasCiudades();
             }
         }
 
-        return 'Sin solución';
+        return 'Sin solucin';
     }
 
-    // Formatear programación (puede ser texto o fecha)
+    // Formatear programacin (puede ser texto o fecha)
     formatearProgramacion(programacion) {
-        if (!programacion) return 'Sin programación';
+        if (!programacion) return 'Sin programacin';
         
         // Si es una fecha ISO (contiene T y Z o +), formatearla
         if (programacion.includes('T') && (programacion.includes('Z') || programacion.includes('+'))) {
@@ -5723,7 +5962,7 @@ this.ocultarPestañasOtrasCiudades();
     formatearFecha(fecha) {
         const fechaObj = this.normalizarFecha(fecha);
         
-        // Si la fecha incluye hora específica (no es medianoche), mostrar fecha y hora
+        // Si la fecha incluye hora especfica (no es medianoche), mostrar fecha y hora
         if (fechaObj.getHours() !== 0 || fechaObj.getMinutes() !== 0) {
             return fechaObj.toLocaleDateString('es-ES', {
                 year: 'numeric',
@@ -5809,9 +6048,9 @@ this.ocultarPestañasOtrasCiudades();
         const ahora = new Date();
         const fechaCreacion = new Date(fecha);
         
-        // Verificar si la fecha es válida
+        // Verificar si la fecha es vlida
         if (isNaN(fechaCreacion.getTime())) {
-            return 'Fecha inválida';
+            return 'Fecha invlida';
         }
         
         const diff = ahora - fechaCreacion;
@@ -5835,14 +6074,14 @@ this.ocultarPestañasOtrasCiudades();
         
         if (dias === 0) return 'Hoy';
         if (dias === 1) return 'Ayer';
-        return `Hace ${dias} días`;
+        return `Hace ${dias} das`;
     }
 
     formatearNumero(numero) {
         return new Intl.NumberFormat('es-CO').format(numero);
     }
 
-    // Función para obtener fecha y hora local en formato datetime-local
+    // Funcin para obtener fecha y hora local en formato datetime-local
     obtenerFechaHoraLocal() {
         const now = new Date();
         const year = now.getFullYear();
@@ -5856,14 +6095,13 @@ this.ocultarPestañasOtrasCiudades();
     obtenerTextoEstado(estado) {
         const estados = {
             devuelta: 'DEVUELTA',
-            devolucion: 'DEVOLUCIÓN',
+            devolucion: 'DEVOLUCIN',
             cancelado: 'CANCELADO',
             gestionada: 'GESTIONADA',
             reparto: 'REPARTO',
             entregada: 'ENTREGADA',
             aplazada: 'APLAZADA',
             novedad: 'NOVEDAD',
-            'cobro-domi': 'COBRO DE DOMI',
             pagado: 'PAGADO',
             solucionado: 'SOLUCIONADO'
         };
@@ -5871,11 +6109,11 @@ this.ocultarPestañasOtrasCiudades();
     }
 
     mostrarNotificacion(mensaje, tipo = 'info') {
-        // Crear elemento de notificación
+        // Crear elemento de notificacin
         const notification = document.createElement('div');
         notification.className = `notification notification-${tipo}`;
         
-        // Colores según el tipo
+        // Colores segn el tipo
         const colores = {
             'success': '#28a745',
             'warning': '#ffc107', 
@@ -5905,13 +6143,13 @@ this.ocultarPestañasOtrasCiudades();
 
         document.body.appendChild(notification);
 
-        // Mostrar notificación
+        // Mostrar notificacin
         setTimeout(() => {
             notification.style.opacity = '1';
             notification.style.transform = 'translateX(0)';
         }, 100);
 
-        // Ocultar y eliminar después de 3 segundos
+        // Ocultar y eliminar despus de 3 segundos
         setTimeout(() => {
             notification.style.opacity = '0';
             notification.style.transform = 'translateX(100%)';
@@ -5921,7 +6159,7 @@ this.ocultarPestañasOtrasCiudades();
         }, 3000);
     }
 
-    // === GESTIÓN DE CIUDADES ===
+    // === GESTIN DE CIUDADES ===
     
     async cargarCiudades() {
         try {
@@ -5956,10 +6194,10 @@ this.ocultarPestañasOtrasCiudades();
         // Limpiar opciones existentes
         ciudadSelect.innerHTML = '';
         
-        // Crear un Set para almacenar todas las ciudades únicas
+        // Crear un Set para almacenar todas las ciudades nicas
         const ciudadesUnicas = new Set();
         
-        // Agregar ciudades activas de la configuración
+        // Agregar ciudades activas de la configuracin
         this.ciudades
             .filter(c => c.activa)
             .forEach(ciudad => {
@@ -6005,17 +6243,17 @@ this.ocultarPestañasOtrasCiudades();
             ciudadSelect.appendChild(option);
         });
         
-        console.log('📍 Opciones de ciudades actualizadas:', ciudadesArray.map(c => c.text));
+        console.log(' Opciones de ciudades actualizadas:', ciudadesArray.map(c => c.text));
     }
     
     configurarEventosConfiguracion() {
-        // Botón de configuración
+        // Botn de configuracin
         const btnConfiguracion = document.getElementById('btnConfiguracion');
         if (btnConfiguracion) {
             btnConfiguracion.addEventListener('click', () => this.abrirConfiguracion());
         }
         
-        // Tabs de configuración
+        // Tabs de configuracin
         const tabBtns = document.querySelectorAll('.config-tab-btn');
         tabBtns.forEach(btn => {
             btn.addEventListener('click', () => this.cambiarTabConfiguracion(btn.dataset.tab));
@@ -6034,13 +6272,13 @@ this.ocultarPestañasOtrasCiudades();
             }
         });
         
-        // Botón agregar ciudad
+        // Botn agregar ciudad
         const btnAgregarCiudad = document.getElementById('btnAgregarCiudad');
         if (btnAgregarCiudad) {
             btnAgregarCiudad.addEventListener('click', () => this.mostrarFormularioCiudad());
         }
         
-        // Botón cancelar edición
+        // Botn cancelar edicin
         const btnCancelarCiudad = document.getElementById('btnCancelarCiudad');
         if (btnCancelarCiudad) {
             btnCancelarCiudad.addEventListener('click', () => this.cancelarEdicionCiudad());
@@ -6064,7 +6302,7 @@ this.ocultarPestañasOtrasCiudades();
             }
         });
         
-        // Click en opciones del menú de colores
+        // Click en opciones del men de colores
         document.addEventListener('click', (e) => {
             const colorOption = e.target.closest('.color-option');
             if (colorOption && this.pedidoSeleccionado) {
@@ -6077,7 +6315,7 @@ this.ocultarPestañasOtrasCiudades();
         });
     }
     
-    // Mostrar menú contextual de colores
+    // Mostrar men contextual de colores
     mostrarMenuColores(event, pedidoId) {
         this.pedidoSeleccionado = pedidoId;
         const menu = document.getElementById('colorContextMenu');
@@ -6085,7 +6323,7 @@ this.ocultarPestañasOtrasCiudades();
         menu.style.left = event.pageX + 'px';
         menu.style.top = event.pageY + 'px';
         
-        // Asegurar que el menú no se salga de la pantalla
+        // Asegurar que el men no se salga de la pantalla
         const rect = menu.getBoundingClientRect();
         if (rect.right > window.innerWidth) {
             menu.style.left = (event.pageX - rect.width) + 'px';
@@ -6095,7 +6333,7 @@ this.ocultarPestañasOtrasCiudades();
         }
     }
     
-    // Ocultar menú contextual de colores
+    // Ocultar men contextual de colores
     ocultarMenuColores() {
         document.getElementById('colorContextMenu').style.display = 'none';
         this.pedidoSeleccionado = null;
@@ -6134,14 +6372,14 @@ this.ocultarPestañasOtrasCiudades();
         document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
         document.getElementById(`tab-${tabName}`).classList.add('active');
         
-        // Cargar datos específicos del tab
+        // Cargar datos especficos del tab
         if (tabName === 'bodegas') {
             // Solo cargar bodegas si el usuario es admin
             if (this.sesionActual && this.sesionActual.esAdmin) {
                 actualizarListaBodegas();
                 document.getElementById('bodegasActions').style.display = 'block';
                 
-                // Configurar event listeners específicos para bodegas después de cargar
+                // Configurar event listeners especficos para bodegas despus de cargar
                 setTimeout(() => {
                     configurarEventListenersBodegas();
                 }, 100);
@@ -6172,12 +6410,14 @@ this.ocultarPestañasOtrasCiudades();
                 <td>$${(ciudad.costo_bodega || ciudad.valor_domicilio || 0).toLocaleString()}</td>
                 <td>$${(ciudad.valor_domicilio || 0).toLocaleString()}</td>
                 <td>
-                    <button class="btn btn-sm btn-edit" data-action="edit" data-ciudad-id="${ciudad.id}">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button class="btn btn-sm btn-delete" data-action="delete" data-ciudad-id="${ciudad.id}">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-warning" data-action="edit" data-ciudad-id="${ciudad.id}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" data-action="delete" data-ciudad-id="${ciudad.id}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
                 </td>
             </tr>
         `).join('');
@@ -6193,7 +6433,7 @@ this.ocultarPestañasOtrasCiudades();
         // Eliminar listeners anteriores
         tbody.removeEventListener('click', this.handlerBotonesCiudades);
         
-        // Crear handler y guardarlo para poder removerlo después
+        // Crear handler y guardarlo para poder removerlo despus
         this.handlerBotonesCiudades = (e) => {
             if (e.target.closest('button[data-action]')) {
                 e.preventDefault();
@@ -6237,7 +6477,7 @@ this.ocultarPestañasOtrasCiudades();
     }
     
     async guardarCiudad() {
-        // Prevenir múltiples envíos
+        // Prevenir mltiples envos
         if (this.guardandoCiudad) {
             return;
         }
@@ -6251,7 +6491,7 @@ this.ocultarPestañasOtrasCiudades();
             return;
         }
         
-        // Deshabilitar botón de guardar
+        // Deshabilitar botn de guardar
         const btnGuardar = document.querySelector('#ciudadModal .btn-primary');
         if (btnGuardar) {
             btnGuardar.disabled = true;
@@ -6291,9 +6531,9 @@ this.ocultarPestañasOtrasCiudades();
             }
         } catch (error) {
             console.error('Error al guardar ciudad:', error);
-            alert('Error de conexión al guardar la ciudad');
+            alert('Error de conexin al guardar la ciudad');
         } finally {
-            // Re-habilitar botón de guardar
+            // Re-habilitar botn de guardar
             if (btnGuardar) {
                 btnGuardar.disabled = false;
                 btnGuardar.textContent = this.editandoCiudadId ? 'Actualizar Ciudad' : 'Guardar Ciudad';
@@ -6312,7 +6552,7 @@ this.ocultarPestañasOtrasCiudades();
         const ciudad = this.ciudades.find(c => c.id === id);
         if (!ciudad) return;
         
-        if (confirm(`¿Está seguro de eliminar la ciudad "${ciudad.nombre}"?`)) {
+        if (confirm(`Est seguro de eliminar la ciudad "${ciudad.nombre}"?`)) {
             try {
                 const response = await fetch(`http://localhost:3000/api/ciudades/${id}`, {
                     method: 'DELETE',
@@ -6334,7 +6574,7 @@ this.ocultarPestañasOtrasCiudades();
                 }
             } catch (error) {
                 console.error('Error al eliminar ciudad:', error);
-                alert('Error de conexión al eliminar la ciudad');
+                alert('Error de conexin al eliminar la ciudad');
             }
         }
     }
@@ -6396,7 +6636,7 @@ this.ocultarPestañasOtrasCiudades();
     
     importarCiudadesDesdeArchivo(datos) {
         if (!Array.isArray(datos) || datos.length === 0) {
-            alert('El archivo no contiene datos válidos');
+            alert('El archivo no contiene datos vlidos');
             return;
         }
         
@@ -6435,9 +6675,9 @@ this.ocultarPestañasOtrasCiudades();
         if (ciudadesImportadas > 0 || ciudadesActualizadas > 0) {
             this.renderizarTablaCiudades();
             this.actualizarOpcionesCiudades();
-            alert(`Importación completada:\n- ${ciudadesImportadas} ciudades nuevas\n- ${ciudadesActualizadas} ciudades actualizadas`);
+            alert(`Importacin completada:\n- ${ciudadesImportadas} ciudades nuevas\n- ${ciudadesActualizadas} ciudades actualizadas`);
         } else {
-            alert('No se encontraron datos válidos para importar');
+            alert('No se encontraron datos vlidos para importar');
         }
     }
     
@@ -6460,7 +6700,7 @@ this.ocultarPestañasOtrasCiudades();
     // FUNCIONALIDAD MULTI-SELECT
     // ===============================
     
-    // Toggle selección de un pedido individual
+    // Toggle seleccin de un pedido individual
     togglePedidoSelection(pedidoId) {
         const row = document.querySelector(`tr[data-pedido-id="${pedidoId}"]`);
         
@@ -6525,7 +6765,7 @@ this.ocultarPestañasOtrasCiudades();
         }
     }
     
-    // Actualizar botón de operaciones en lote
+    // Actualizar botn de operaciones en lote
     updateBatchOperationButton() {
         let batchButton = document.getElementById('batchOperationButton');
         const selectedCount = this.selectedPedidos.size;
@@ -6542,14 +6782,14 @@ this.ocultarPestañasOtrasCiudades();
         }
     }
     
-    // Crear botón de operaciones en lote
+    // Crear botn de operaciones en lote
     createBatchOperationButton() {
-        console.log('🔍 DEBUG: Creando botón batch');
-        console.log('🔍 DEBUG: sesionActual:', this.sesionActual);
-        console.log('🔍 DEBUG: esAdmin:', this.sesionActual?.esAdmin);
+        console.log(' DEBUG: Creando botn batch');
+        console.log(' DEBUG: sesionActual:', this.sesionActual);
+        console.log(' DEBUG: esAdmin:', this.sesionActual?.esAdmin);
         
         if (!this.sesionActual || !this.sesionActual.esAdmin) {
-            console.log('❌ DEBUG: No es admin o no hay sesión');
+            console.log(' DEBUG: No es admin o no hay sesin');
             return; // Solo admin puede hacer operaciones en lote
         }
         
@@ -6567,14 +6807,14 @@ this.ocultarPestañasOtrasCiudades();
         
         filterSection.appendChild(batchButtonContainer);
         
-        // Agregar event listener al botón recién creado
+        // Agregar event listener al botn recin creado
         const batchButton = document.getElementById('batchOperationButton');
         if (batchButton) {
             batchButton.addEventListener('click', (e) => {
-                console.log('🖱️ DEBUG: Click en botón batch delivery');
+                console.log(' DEBUG: Click en botn batch delivery');
                 this.showBatchDeliveryModal();
             });
-            console.log('✅ DEBUG: Event listener agregado al botón batch');
+            console.log(' DEBUG: Event listener agregado al botn batch');
         }
     }
     
@@ -6585,7 +6825,7 @@ this.ocultarPestañasOtrasCiudades();
             return;
         }
         
-        // Crear modal dinámicamente
+        // Crear modal dinmicamente
         const modal = document.createElement('div');
         modal.className = 'modal';
         modal.id = 'batchDeliveryModal';
@@ -6597,7 +6837,7 @@ this.ocultarPestañasOtrasCiudades();
                     <span class="close modal-close" data-action="close-modal">&times;</span>
                 </div>
                 <div class="modal-body">
-                    <p>¿Estás seguro de marcar <strong>${this.selectedPedidos.size}</strong> pedidos como entregados?</p>
+                    <p>Ests seguro de marcar <strong>${this.selectedPedidos.size}</strong> pedidos como entregados?</p>
                     <div class="form-group">
                         <label for="batchDeliveryDate">Fecha de entrega:</label>
                         <input type="date" id="batchDeliveryDate" class="form-control" 
@@ -6620,18 +6860,18 @@ this.ocultarPestañasOtrasCiudades();
         
         // Agregar event listeners al modal
         modal.addEventListener('click', (e) => {
-            console.log('🖱️ DEBUG: Click detectado en modal:', e.target);
-            console.log('🖱️ DEBUG: data-action:', e.target.dataset.action);
+            console.log(' DEBUG: Click detectado en modal:', e.target);
+            console.log(' DEBUG: data-action:', e.target.dataset.action);
             
             if (e.target.dataset.action === 'close-modal' || e.target === modal) {
-                console.log('🖱️ DEBUG: Cerrando modal');
+                console.log(' DEBUG: Cerrando modal');
                 modal.style.display = 'none';
                 modal.remove();
                 document.body.style.overflow = 'auto';
                 document.body.classList.remove('modal-open');
             } else if (e.target.dataset.action === 'process-batch') {
-                console.log('🖱️ DEBUG: Click en Confirmar entrega');
-                console.log('🖱️ DEBUG: self context:', self);
+                console.log(' DEBUG: Click en Confirmar entrega');
+                console.log(' DEBUG: self context:', self);
                 self.processBatchDelivery();
             }
         });
@@ -6639,8 +6879,8 @@ this.ocultarPestañasOtrasCiudades();
     
     // Procesar entrega en lote
     processBatchDelivery() {
-        console.log('🚛 Procesando entrega en lote...');
-        console.log('📦 Pedidos seleccionados:', Array.from(this.selectedPedidos));
+        console.log(' Procesando entrega en lote...');
+        console.log(' Pedidos seleccionados:', Array.from(this.selectedPedidos));
         
         const dateInput = document.getElementById('batchDeliveryDate');
         if (!dateInput || !dateInput.value) {
@@ -6655,10 +6895,10 @@ this.ocultarPestañasOtrasCiudades();
         
         // Actualizar cada pedido seleccionado
         this.selectedPedidos.forEach(pedidoId => {
-            console.log('🔄 Buscando pedido con ID:', pedidoId);
+            console.log(' Buscando pedido con ID:', pedidoId);
             const pedido = this.buscarPedidoPorId(pedidoId);
             if (pedido && pedido.estado !== 'entregada') {
-                console.log('✅ Pedido encontrado, marcando como entregado:', pedido);
+                console.log(' Pedido encontrado, marcando como entregado:', pedido);
                 
                 // Fecha de cambio de estado = HOY usando zona horaria Colombia
                 const fechaCambioAhora = this.obtenerFechaActualColombia();
@@ -6667,7 +6907,7 @@ this.ocultarPestañasOtrasCiudades();
                 pedido.fechaCambioEstado = fechaCambioAhora;  // Usar la misma fecha para ambos
                 pedido.fechaEntrega = fechaEntregaISO;        // Fecha seleccionada
                 
-                console.log(`📅 Pedido ${pedidoId}:`);
+                console.log(` Pedido ${pedidoId}:`);
                 console.log(`   - Fecha cambio estado: ${fechaCambioAhora}`);
                 console.log(`   - Fecha entrega: ${fechaEntregaISO}`);
                 
@@ -6694,7 +6934,7 @@ this.ocultarPestañasOtrasCiudades();
         if (modal) {
             modal.style.display = 'none';
             modal.remove();
-            console.log('✅ Modal de entrega masiva cerrado');
+            console.log(' Modal de entrega masiva cerrado');
         }
         document.body.style.overflow = 'auto';
         document.body.classList.remove('modal-open');
@@ -6705,7 +6945,7 @@ this.ocultarPestañasOtrasCiudades();
         // Sincronizar con BD
         this.sincronizarPedidosConDB();
         
-        // Limpiar selección
+        // Limpiar seleccin
         this.selectedPedidos.clear();
         this.updateBatchOperationButton();
         
@@ -6769,7 +7009,7 @@ function cerrarImportarModal() {
 function toggleExportDropdown() {
     // Verificar que sesionActual existe
     if (!window.pedidosManager || !window.pedidosManager.sesionActual) {
-        console.error('Sesión no inicializada');
+        console.error('Sesin no inicializada');
         return;
     }
     
@@ -6784,7 +7024,7 @@ function toggleExportDropdown() {
     // Para admin, mostrar dropdown con opciones
     const dropdown = document.getElementById('exportDropdown');
     
-    // Configurar opciones según tipo de usuario
+    // Configurar opciones segn tipo de usuario
     configurarOpcionesExport();
     
     dropdown.classList.toggle('show');
@@ -6819,27 +7059,27 @@ function configurarOpcionesExport() {
     }
 }
 
-// Variables globales para importación
+// Variables globales para importacin
 let archivoSeleccionado = null;
 let datosArchivo = null;
 
 // Manejar archivo seleccionado
 function manejarArchivoSeleccionado() {
-    console.log('🔄 manejarArchivoSeleccionado ejecutado');
+    console.log(' manejarArchivoSeleccionado ejecutado');
     
     const fileInput = document.getElementById('fileInput');
     const archivo = fileInput.files[0];
     
-    console.log('📁 Archivo seleccionado:', archivo ? archivo.name : 'ninguno');
+    console.log(' Archivo seleccionado:', archivo ? archivo.name : 'ninguno');
     
     if (!archivo) {
-        console.warn('⚠️ No se seleccionó archivo');
+        console.warn(' No se seleccion archivo');
         return;
     }
     
     archivoSeleccionado = archivo;
     
-    // Mostrar información del archivo
+    // Mostrar informacin del archivo
     const archivoInfo = document.getElementById('archivoInfo');
     const nombreArchivo = document.getElementById('nombreArchivo');
     const tamanoArchivo = document.getElementById('tamanoArchivo');
@@ -6848,13 +7088,13 @@ function manejarArchivoSeleccionado() {
     tamanoArchivo.textContent = `(${formatearTamano(archivo.size)})`;
     archivoInfo.style.display = 'block';
     
-    console.log('✅ Información del archivo mostrada, iniciando lectura...');
+    console.log(' Informacin del archivo mostrada, iniciando lectura...');
     
     // Leer y procesar el archivo
     leerArchivo(archivo);
 }
 
-// Formatear tamaño de archivo
+// Formatear tamao de archivo
 function formatearTamano(bytes) {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
@@ -6928,7 +7168,7 @@ function mostrarVistaPrevia(datos) {
     
     // Crear tabla de vista previa
     let tablaHTML = '<table class="tabla-vista-previa"><thead><tr>';
-    tablaHTML += '<th>Domicilio (Guía)</th><th>Contacto (Celular)</th><th>Cliente</th><th>Dirección</th><th>Ciudad</th><th>Recauda</th><th>Contiene (Producto)</th>';
+    tablaHTML += '<th>Domicilio (Gua)</th><th>Contacto (Celular)</th><th>Cliente</th><th>Direccin</th><th>Ciudad</th><th>Recauda</th><th>Contiene (Producto)</th>';
     tablaHTML += '</tr></thead><tbody>';
     
     datosParaVista.forEach((fila, index) => {
@@ -6951,19 +7191,19 @@ function mostrarVistaPrevia(datos) {
     tablaHTML += '</tbody></table>';
     tablaPrevia.innerHTML = tablaHTML;
     
-    // Contar filas válidas
+    // Contar filas vlidas
     const filasValidasCount = datosParaProcesar.filter(fila => 
-        fila[2] && fila[1] && fila[3] // Cliente, Celular, Dirección
+        fila[2] && fila[1] && fila[3] // Cliente, Celular, Direccin
     ).length;
     
     totalFilas.textContent = `Total de filas: ${datosParaProcesar.length}`;
-    filasValidas.textContent = `Filas válidas: ${filasValidasCount}`;
+    filasValidas.textContent = `Filas vlidas: ${filasValidasCount}`;
     
     vistaPrevia.style.display = 'block';
     btnImportar.disabled = filasValidasCount === 0;
 }
 
-// Procesar importación
+// Procesar importacin
 function procesarImportacion() {
     if (!datosArchivo || datosArchivo.length === 0) {
         alert('No hay datos para importar');
@@ -6973,7 +7213,7 @@ function procesarImportacion() {
     const tieneEncabezados = document.getElementById('tieneEncabezados').checked;
     const datosParaProcesar = tieneEncabezados ? datosArchivo.slice(1) : datosArchivo;
     
-    if (confirm(`¿Estás seguro de importar ${datosParaProcesar.length} filas a la bodega ${pedidosManager.bodegaActual.toUpperCase()}?`)) {
+    if (confirm(`Ests seguro de importar ${datosParaProcesar.length} filas a la bodega ${pedidosManager.bodegaActual.toUpperCase()}?`)) {
         pedidosManager.procesarArchivoImportado(archivoSeleccionado, datosParaProcesar);
     }
 }
@@ -6988,7 +7228,7 @@ document.addEventListener('click', function(event) {
     }
 });
 
-// Actualizar vista previa cuando cambie configuración
+// Actualizar vista previa cuando cambie configuracin
 document.addEventListener('DOMContentLoaded', function() {
     // Evento para actualizar vista previa al cambiar configuraciones
     const tieneEncabezados = document.getElementById('tieneEncabezados');
@@ -7031,7 +7271,7 @@ const valoresDomicilio = {
     'tunja': 3000
 };
 
-// Función para actualizar valor de domicilio según ciudad
+// Funcin para actualizar valor de domicilio segn ciudad
 function actualizarValorDomicilio() {
     const ciudadSelect = document.getElementById('ciudad');
     const valorDomicilioInput = document.getElementById('valorDomicilio');
@@ -7045,7 +7285,7 @@ function actualizarValorDomicilio() {
     }
 }
 
-// Función para calcular el total a pagar  
+// Funcin para calcular el total a pagar  
 function calcularTotal() {
     const recaudoInput = document.getElementById('recaudo');
     const valorDomicilioInput = document.getElementById('valorDomicilio');
@@ -7060,7 +7300,7 @@ function calcularTotal() {
     }
 }
 
-// Función para actualizar fecha de reparto automáticamente
+// Funcin para actualizar fecha de reparto automticamente
 function actualizarFechaReparto() {
     const estadoSelect = document.getElementById('estado');
     const fechaRepartoInput = document.getElementById('fechaReparto');
@@ -7081,7 +7321,7 @@ function actualizarFechaReparto() {
     }
 }
 
-// Funciones globales para configuración
+// Funciones globales para configuracin
 function mostrarConfiguracion() {
     if (window.pedidosManager) {
         window.pedidosManager.abrirConfiguracion();
@@ -7115,7 +7355,7 @@ function guardarCiudadModal() {
 }
 
 function mostrarImportarCiudades() {
-    // Mostrar la sección de importar ciudades
+    // Mostrar la seccin de importar ciudades
     document.getElementById('importarCiudades').style.display = 'block';
 }
 
@@ -7209,33 +7449,32 @@ function actualizarFiltroEstados() {
     
     if (seleccionados.length === 0) {
         textoElement.textContent = 'Todos los estados';
-        if (fechaHelpText) fechaHelpText.textContent = 'Filtra por fecha de creación';
+        if (fechaHelpText) fechaHelpText.textContent = 'Filtra por fecha de creacin';
     } else if (seleccionados.length === 1) {
         const estado = seleccionados[0].value;
         textoElement.textContent = estado.toUpperCase();
         
-        // Actualizar texto de ayuda según el estado seleccionado
+        // Actualizar texto de ayuda segn el estado seleccionado
         if (fechaHelpText) {
             const textosAyuda = {
-                'gestionada': 'Filtra por fecha de creación del pedido',
-                'reparto': 'Filtra por fecha cuando se marcó en reparto',
+                'gestionada': 'Filtra por fecha de creacin del pedido',
+                'reparto': 'Filtra por fecha cuando se marc en reparto',
                 'entregada': 'Filtra por fecha de entrega',
-                'novedad': 'Filtra por fecha cuando se registró la novedad',
-                'aplazada': 'Filtra por fecha cuando se aplazó',
-                'devuelta': 'Filtra por fecha de devolución',
-                'cobro-domi': 'Filtra por fecha cuando se marcó cobro domi'
+                'novedad': 'Filtra por fecha cuando se registr la novedad',
+                'aplazada': 'Filtra por fecha cuando se aplaz',
+                'devuelta': 'Filtra por fecha de devolucin'
             };
             fechaHelpText.textContent = textosAyuda[estado] || `Filtra por fecha del estado ${estado}`;
         }
     } else if (seleccionados.length <= 3) {
         textoElement.textContent = seleccionados.map(cb => cb.value.toUpperCase()).join(', ');
-        if (fechaHelpText) fechaHelpText.textContent = 'Filtra por fecha de creación (múltiples estados)';
+        if (fechaHelpText) fechaHelpText.textContent = 'Filtra por fecha de creacin (mltiples estados)';
     } else {
         textoElement.textContent = `${seleccionados.length} estados seleccionados`;
-        if (fechaHelpText) fechaHelpText.textContent = 'Filtra por fecha de creación (múltiples estados)';
+        if (fechaHelpText) fechaHelpText.textContent = 'Filtra por fecha de creacin (mltiples estados)';
     }
     
-    // Filtrar pedidos automáticamente
+    // Filtrar pedidos automticamente
     pedidosManager.filtrarPedidos();
 }
 
@@ -7277,8 +7516,9 @@ function cerrarModalExportarExcel() {
 function actualizarContadorExportacion() {
     const estadosSeleccionados = obtenerEstadosSeleccionados();
     const fechaEntrega = document.getElementById('fechaExportacionEntrega')?.value;
+    const filtroTienda = (document.getElementById('filterTiendaExport')?.value || '').toLowerCase().trim();
     
-    console.log('🔍 DEBUG EXPORTACIÓN:');
+    console.log(' DEBUG EXPORTACIN:');
     console.log('Estados seleccionados:', estadosSeleccionados);
     console.log('Fecha seleccionada:', fechaEntrega);
     
@@ -7288,13 +7528,23 @@ function actualizarContadorExportacion() {
     // Aplicar filtro de estados
     if (estadosSeleccionados.length > 0) {
         pedidos = pedidos.filter(p => estadosSeleccionados.includes(p.estado));
-        console.log('Después de filtro de estado:', pedidos.length);
+        console.log('Despus de filtro de estado:', pedidos.length);
         console.log('Pedidos filtrados por estado:', pedidos.map(p => `${p.id} (${p.estado})`));
+    }
+
+    // Aplicar filtro por tienda
+    if (filtroTienda) {
+        pedidos = pedidos.filter(p => {
+            const nombre = (p.tiendaNombre || p.tienda_nombre || '').toLowerCase();
+            const cedula = (p.tiendaCedula || p.tienda_cedula || '').toLowerCase();
+            return nombre.includes(filtroTienda) || cedula.includes(filtroTienda);
+        });
+        console.log('Despus de filtro de tienda:', pedidos.length);
     }
     
     // Aplicar filtro de fecha de entrega para pedidos entregados
     if (fechaEntrega && estadosSeleccionados.includes('entregada')) {
-        console.log('🗓️ Aplicando filtro de fecha de entrega...');
+        console.log(' Aplicando filtro de fecha de entrega...');
         
         // Ver todos los pedidos entregados y sus fechas
         const entregados = pedidos.filter(p => p.estado === 'entregada');
@@ -7320,17 +7570,20 @@ function actualizarContadorExportacion() {
             console.log(`Pedido ${p.id}: manteniendo (estado: ${p.estado})`);
             return true;
         });
-        console.log('Después de filtro de fecha:', pedidos.length);
+        console.log('Despus de filtro de fecha:', pedidos.length);
     }
     
     let texto = '';
     if (estadosSeleccionados.length === 0) {
-        texto = `Se exportarán ${pedidos.length} pedidos de todos los estados`;
+        texto = `Se exportarn ${pedidos.length} pedidos de todos los estados`;
     } else {
-        texto = `Se exportarán ${pedidos.length} pedidos (Estados: ${estadosSeleccionados.map(e => e.toUpperCase()).join(', ')})`;
+        texto = `Se exportarn ${pedidos.length} pedidos (Estados: ${estadosSeleccionados.map(e => e.toUpperCase()).join(', ')})`;
         if (fechaEntrega && estadosSeleccionados.includes('entregada')) {
             texto += ` - Entregados el: ${fechaEntrega}`;
         }
+    }
+    if (filtroTienda) {
+        texto += ` - Tienda: ${filtroTienda}`;
     }
     
     console.log('Texto final:', texto);
@@ -7344,16 +7597,17 @@ function obtenerEstadosSeleccionados() {
 }
 
 function ejecutarExportacionExcel() {
-    console.log('🎯 Ejecutando exportación Excel');
+    console.log(' Ejecutando exportacin Excel');
     
     const estadosSeleccionados = obtenerEstadosSeleccionados();
     const fechaEntrega = document.getElementById('fechaExportacionEntrega').value;
+    const filtroTienda = (document.getElementById('filterTiendaExport')?.value || '').toLowerCase().trim();
     
     console.log('Estados obtenidos:', estadosSeleccionados);
     console.log('Fecha de entrega seleccionada:', fechaEntrega);
     
     // Exportar con los filtros seleccionados
-    pedidosManager.exportarAExcel(estadosSeleccionados, false, false, fechaEntrega);
+    pedidosManager.exportarAExcel(estadosSeleccionados, false, false, fechaEntrega, filtroTienda);
     cerrarModalExportarExcel();
 }
 
@@ -7392,7 +7646,7 @@ function validarArchivoActualizaciones() {
                     return row;
                 });
                 
-                // También procesar fechas en CSV por si hay números seriales
+                // Tambin procesar fechas en CSV por si hay nmeros seriales
                 data = data.map(row => {
                     const convertedRow = { ...row };
                     Object.keys(convertedRow).forEach(key => {
@@ -7400,7 +7654,7 @@ function validarArchivoActualizaciones() {
                             convertedRow[key] && 
                             !isNaN(convertedRow[key]) && 
                             Number(convertedRow[key]) > 1000) {
-                            // Si es un número grande, probablemente es un serial de Excel
+                            // Si es un nmero grande, probablemente es un serial de Excel
                             convertedRow[key] = convertirNumeroExcelAFecha(Number(convertedRow[key]));
                         }
                     });
@@ -7413,12 +7667,12 @@ function validarArchivoActualizaciones() {
                 const sheet = workbook.Sheets[sheetName];
                 data = XLSX.utils.sheet_to_json(sheet);
                 
-                // Convertir números seriales de Excel a fechas legibles
+                // Convertir nmeros seriales de Excel a fechas legibles
                 data = data.map(row => {
                     const convertedRow = { ...row };
                     Object.keys(convertedRow).forEach(key => {
                         if (key.toLowerCase().includes('fecha') && typeof convertedRow[key] === 'number') {
-                            // Convertir número serial de Excel a fecha
+                            // Convertir nmero serial de Excel a fecha
                             convertedRow[key] = convertirNumeroExcelAFecha(convertedRow[key]);
                         }
                     });
@@ -7439,11 +7693,11 @@ function validarArchivoActualizaciones() {
     }
 }
 
-// Función para convertir número serial de Excel a fecha legible
+// Funcin para convertir nmero serial de Excel a fecha legible
 function convertirNumeroExcelAFecha(numeroSerial) {
-    // Usar la función nativa de XLSX para conversión precisa
+    // Usar la funcin nativa de XLSX para conversin precisa
     try {
-        // XLSX.SSF.parse_date_code convierte números seriales de Excel correctamente
+        // XLSX.SSF.parse_date_code convierte nmeros seriales de Excel correctamente
         const fechaExcel = XLSX.SSF.parse_date_code(numeroSerial);
         
         if (fechaExcel) {
@@ -7456,19 +7710,19 @@ function convertirNumeroExcelAFecha(numeroSerial) {
             const day = String(fechaResultado.getDate()).padStart(2, '0');
             
             const resultado = `${year}-${month}-${day}`;
-            console.log(`Conversión Excel (XLSX): ${numeroSerial} → ${resultado}`);
+            console.log(`Conversin Excel (XLSX): ${numeroSerial}  ${resultado}`);
             return resultado;
         }
     } catch (error) {
-        console.warn('Error con XLSX.SSF.parse_date_code, usando método alternativo:', error);
+        console.warn('Error con XLSX.SSF.parse_date_code, usando mtodo alternativo:', error);
     }
     
-    // Método alternativo si falla XLSX
+    // Mtodo alternativo si falla XLSX
     // Excel epoch: 1 de enero de 1900 (pero Excel piensa que 1900 es bisiesto cuando no lo es)
     const fechaBase = new Date(1900, 0, 1);
     let diasAAgregar = numeroSerial - 1;
     
-    // Corregir el error del año bisiesto de Excel
+    // Corregir el error del ao bisiesto de Excel
     if (numeroSerial >= 60) {
         diasAAgregar = diasAAgregar - 1;
     }
@@ -7480,13 +7734,13 @@ function convertirNumeroExcelAFecha(numeroSerial) {
     const day = String(fechaResultado.getDate()).padStart(2, '0');
     
     const resultado = `${year}-${month}-${day}`;
-    console.log(`Conversión Excel (alternativa): ${numeroSerial} → ${resultado}`);
+    console.log(`Conversin Excel (alternativa): ${numeroSerial}  ${resultado}`);
     return resultado;
 }
 
 function mostrarPreviewActualizaciones(data) {
     if (data.length === 0) {
-        alert('El archivo está vacío');
+        alert('El archivo est vaco');
         return;
     }
 
@@ -7547,29 +7801,29 @@ function procesarActualizaciones() {
 
     datos.forEach((fila, index) => {
         try {
-            // Buscar columnas de guía, estado, novedad y fecha
+            // Buscar columnas de gua, estado, novedad y fecha
             const guiaCol = Object.keys(fila).find(k => k.toLowerCase().includes('guia'));
             const estadoCol = Object.keys(fila).find(k => k.toLowerCase().includes('estado'));
             const novedadCol = Object.keys(fila).find(k => k.toLowerCase().includes('novedad'));
             const fechaCol = Object.keys(fila).find(k => k.toLowerCase().includes('fecha'));
 
             console.log(`Fila ${index + 1}:`, fila);
-            console.log(`Columnas encontradas - Guía: ${guiaCol}, Estado: ${estadoCol}, Novedad: ${novedadCol}, Fecha: ${fechaCol}`);
+            console.log(`Columnas encontradas - Gua: ${guiaCol}, Estado: ${estadoCol}, Novedad: ${novedadCol}, Fecha: ${fechaCol}`);
 
             const guia = fila[guiaCol]?.toString().trim();
             const nuevoEstado = fila[estadoCol]?.toString().trim().toLowerCase();
             const novedad = novedadCol ? fila[novedadCol]?.toString().trim() : '';
             const fechaPersonalizada = fechaCol ? fila[fechaCol]?.toString().trim() : '';
 
-            console.log(`Valores - Guía: "${guia}", Estado: "${nuevoEstado}", Novedad: "${novedad}", Fecha: "${fechaPersonalizada}"`);
+            console.log(`Valores - Gua: "${guia}", Estado: "${nuevoEstado}", Novedad: "${novedad}", Fecha: "${fechaPersonalizada}"`);
             console.log(`Procesando fecha personalizada para ${guia}: "${fechaPersonalizada}" (tipo: ${typeof fechaPersonalizada})`);
 
             if (!guia || !guia.startsWith('DOM-')) {
-                console.log(`Fila ${index + 1}: Guía inválida o vacía`);
+                console.log(`Fila ${index + 1}: Gua invlida o vaca`);
                 return;
             }
 
-            // Buscar el pedido por guía
+            // Buscar el pedido por gua
             const pedido = pedidosManager.buscarPedidoPorGuia(guia);
             console.log(`Pedido encontrado para ${guia}:`, pedido);
             
@@ -7580,10 +7834,10 @@ function procesarActualizaciones() {
             }
 
             // Validar estado
-            const estadosValidos = ['devuelta', 'gestionada', 'reparto', 'entregada', 'aplazada', 'novedad', 'cobro-domi'];
+            const estadosValidos = ['devuelta', 'gestionada', 'reparto', 'entregada', 'aplazada', 'novedad'];
             if (!estadosValidos.includes(nuevoEstado)) {
                 errores++;
-                detallesErrores.push(`Fila ${index + 1}: Estado "${nuevoEstado}" no válido. Estados válidos: ${estadosValidos.join(', ')}`);
+                detallesErrores.push(`Fila ${index + 1}: Estado "${nuevoEstado}" no vlido. Estados vlidos: ${estadosValidos.join(', ')}`);
                 return;
             }
 
@@ -7599,7 +7853,7 @@ function procesarActualizaciones() {
 
             procesados++;
             const fechaInfo = fechaPersonalizada ? ` (fecha: ${fechaPersonalizada})` : '';
-            detallesProcesados.push(`${guia} → ${nuevoEstado}${novedad ? ' + novedad' : ''}${fechaInfo}`);
+            detallesProcesados.push(`${guia}  ${nuevoEstado}${novedad ? ' + novedad' : ''}${fechaInfo}`);
         } catch (error) {
             console.error('Error procesando fila:', error);
             errores++;
@@ -7609,21 +7863,21 @@ function procesarActualizaciones() {
 
     // Mostrar resumen detallado
     let mensaje = `Actualizaciones procesadas:\n\n`;
-    mensaje += `✅ Procesados exitosamente: ${procesados}\n`;
+    mensaje += ` Procesados exitosamente: ${procesados}\n`;
     if (procesados > 0) {
         mensaje += `   ${detallesProcesados.slice(0, 3).join('\n   ')}\n`;
         if (detallesProcesados.length > 3) {
-            mensaje += `   ... y ${detallesProcesados.length - 3} más\n`;
+            mensaje += `   ... y ${detallesProcesados.length - 3} ms\n`;
         }
         mensaje += `\n`;
     }
     
-    if (noEncontrados > 0) mensaje += `⚠️ Pedidos no encontrados: ${noEncontrados}\n`;
+    if (noEncontrados > 0) mensaje += ` Pedidos no encontrados: ${noEncontrados}\n`;
     if (errores > 0) {
-        mensaje += `❌ Errores: ${errores}\n`;
+        mensaje += ` Errores: ${errores}\n`;
         mensaje += `   ${detallesErrores.slice(0, 2).join('\n   ')}\n`;
         if (detallesErrores.length > 2) {
-            mensaje += `   ... y ${detallesErrores.length - 2} más errores\n`;
+            mensaje += `   ... y ${detallesErrores.length - 2} ms errores\n`;
         }
     }
 
@@ -7639,7 +7893,7 @@ function procesarActualizaciones() {
     cerrarActualizacionesModal();
 }
 
-// Inicializar aplicación cuando se carga el DOM
+// Inicializar aplicacin cuando se carga el DOM
 document.addEventListener('DOMContentLoaded', function() {
     window.pedidosManager = new PedidosManager();
     
@@ -7655,7 +7909,7 @@ document.addEventListener('DOMContentLoaded', function() {
         fechaHoraInput.value = `${year}-${month}-${day}T${hours}:${minutes}`;
     }
 
-    // Event listeners ya están configurados en las funciones onchange del HTML
+    // Event listeners ya estn configurados en las funciones onchange del HTML
     
     // Event listeners para modal de fecha de entrega
     const fechaEntregaModal = document.getElementById('fechaEntregaModal');
@@ -7676,7 +7930,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// Función global para cerrar sesión
+// Funcin global para cerrar sesin
 function cerrarSesion() {
     abrirModalCerrarSesionAdmin();
 }
@@ -7698,7 +7952,7 @@ function confirmarCerrarSesionAdmin() {
 
 // === FUNCIONES PARA MODAL DE FECHA DE ENTREGA ===
 
-// Función global para cerrar modal de fecha de entrega
+// Funcin global para cerrar modal de fecha de entrega
 function cerrarModalFechaEntrega() {
     const modal = document.getElementById('fechaEntregaModal');
     if (modal) {
@@ -7722,7 +7976,7 @@ function cerrarModalFechaEntrega() {
     const backdrops = document.querySelectorAll('.modal-backdrop');
     backdrops.forEach(backdrop => backdrop.remove());
     
-    console.log('✅ Modal de fecha de entrega cerrado completamente');
+    console.log(' Modal de fecha de entrega cerrado completamente');
 }
 
 // === FUNCIONES PARA IMPORTAR CIUDADES ===
@@ -7791,11 +8045,11 @@ async function manejarArchivoCiudades() {
         }
         
         if (ciudades.length === 0) {
-            alert('No se encontraron datos válidos en el archivo');
+            alert('No se encontraron datos vlidos en el archivo');
             return;
         }
 
-        console.log('Ciudades extraídas:', ciudades);
+        console.log('Ciudades extradas:', ciudades);
 
         // Enviar a la API
         const response = await fetch('http://localhost:3000/api/ciudades/import', {
@@ -7816,7 +8070,7 @@ async function manejarArchivoCiudades() {
             window.pedidosManager.actualizarOpcionesCiudades();
             
             cancelarImportarCiudades();
-            alert(`Importación exitosa: ${result.message}`);
+            alert(`Importacin exitosa: ${result.message}`);
         } else {
             alert(`Error al importar: ${result.error}`);
         }
@@ -7826,7 +8080,7 @@ async function manejarArchivoCiudades() {
     }
 }
 
-// Función global para confirmar entrega con fecha seleccionada
+// Funcin global para confirmar entrega con fecha seleccionada
 async function confirmarEntrega() {
     const fechaEntrega = document.getElementById('fechaEntrega').value;
     
@@ -7859,14 +8113,14 @@ async function confirmarEntrega() {
         // Actualizar estado
         pedidoEncontrado.estado = 'entregada';
         
-        // Fecha de cambio de estado = AHORA (cuando se está haciendo el cambio) usando zona Colombia
+        // Fecha de cambio de estado = AHORA (cuando se est haciendo el cambio) usando zona Colombia
         const fechaCambioAhora = pedidosManager.obtenerFechaActualColombia();
         pedidoEncontrado.fechaCambioEstado = fechaCambioAhora;
         
         // Fecha de entrega = fecha seleccionada por el usuario
         pedidoEncontrado.fechaEntrega = fechaEntregaISO;
         
-        console.log(`📅 Pedido ${pedidoId}:`);
+        console.log(` Pedido ${pedidoId}:`);
         console.log(`   - Fecha de cambio de estado: ${fechaCambioAhora}`);
         console.log(`   - Fecha de entrega real: ${fechaEntregaISO}`);
         
@@ -7890,23 +8144,23 @@ async function confirmarEntrega() {
         
         pedidosManager.mostrarNotificacion(`Pedido marcado como entregado el ${fechaEntrega}`, 'success');
         
-        // Cerrar modal con delay para asegurar sincronización
+        // Cerrar modal con delay para asegurar sincronizacin
         setTimeout(() => {
             cerrarModalFechaEntrega();
         }, 100);
     } else {
-        console.error('❌ Pedido no encontrado:', pedidoId);
+        console.error(' Pedido no encontrado:', pedidoId);
         pedidosManager.mostrarNotificacion('Error: No se pudo encontrar el pedido', 'error');
     }
 }
 
-// ==================== GESTIÓN DE BODEGAS ====================
+// ==================== GESTIN DE BODEGAS ====================
 
-// Variables globales para gestión de bodegas
+// Variables globales para gestin de bodegas
 let bodegasData = [];
 let editandoBodega = null;
 
-// Función para cargar ciudades SIN asignar en el dropdown del modal de cobertura
+// Funcin para cargar ciudades SIN asignar en el dropdown del modal de cobertura
 async function cargarCiudadesSinAsignar() {
     try {
         const response = await fetch('http://localhost:3000/api/bodegas/ciudades/sin-asignar', {
@@ -7922,7 +8176,7 @@ async function cargarCiudadesSinAsignar() {
             // Limpiar opciones existentes excepto la primera
             select.innerHTML = '<option value="">Selecciona una ciudad...</option>';
             
-            // Agregar cada ciudad como opción
+            // Agregar cada ciudad como opcin
             ciudades.forEach(ciudad => {
                 const option = document.createElement('option');
                 option.value = ciudad.id_ciudad;
@@ -7937,7 +8191,7 @@ async function cargarCiudadesSinAsignar() {
     }
 }
 
-// Función para renderizar la lista de cobertura actual de una bodega
+// Funcin para renderizar la lista de cobertura actual de una bodega
 function renderizarCoberturaActual(ciudadesCobertura) {
     const container = document.getElementById('listaCoberturaActual');
     
@@ -7965,7 +8219,7 @@ function renderizarCoberturaActual(ciudadesCobertura) {
     });
 }
 
-// Función para agregar ciudad a la cobertura
+// Funcin para agregar ciudad a la cobertura
 async function agregarCiudadACobertura() {
     const bodegaId = document.getElementById('bodegaIdModal').value;
     const ciudadId = document.getElementById('selectCiudadCobertura').value;
@@ -7987,7 +8241,7 @@ async function agregarCiudadACobertura() {
         
         if (response.ok) {
             pedidosManager.mostrarNotificacion('Ciudad agregada a cobertura', 'success');
-            // Recargar la información de la bodega
+            // Recargar la informacin de la bodega
             await recargarCoberturaModal(bodegaId);
         } else {
             const error = await response.json();
@@ -7999,9 +8253,9 @@ async function agregarCiudadACobertura() {
     }
 }
 
-// Función para quitar ciudad de la cobertura
+// Funcin para quitar ciudad de la cobertura
 async function quitarCoberturaDeCity(bodegaId, ciudadId) {
-    if (!confirm('¿Estás seguro de quitar esta ciudad de la cobertura?')) {
+    if (!confirm('Ests seguro de quitar esta ciudad de la cobertura?')) {
         return;
     }
     
@@ -8026,7 +8280,7 @@ async function quitarCoberturaDeCity(bodegaId, ciudadId) {
     }
 }
 
-// Función para recargar la cobertura en el modal
+// Funcin para recargar la cobertura en el modal
 async function recargarCoberturaModal(bodegaId) {
     try {
         const response = await fetch(`http://localhost:3000/api/bodegas/${bodegaId}`, {
@@ -8045,63 +8299,63 @@ async function recargarCoberturaModal(bodegaId) {
     }
 }
 
-// Función para mostrar el formulario de nueva bodega
+// Funcin para mostrar el formulario de nueva bodega
 async function mostrarFormularioBodega() {
     editandoBodega = null;
     document.getElementById('tituloModalBodega').innerHTML = '<i class="fas fa-warehouse"></i> Nueva Bodega';
     document.getElementById('bodegaModalForm').reset();
     document.getElementById('bodegaIdModal').value = '';
     
-    // Ocultar sección de cobertura (solo se muestra al editar)
+    // Ocultar seccin de cobertura (solo se muestra al editar)
     document.getElementById('seccionCobertura').style.display = 'none';
     
-    // Ocultar hint de contraseña
+    // Ocultar hint de contrasea
     const passwordHint = document.getElementById('passwordHint');
     if (passwordHint) passwordHint.style.display = 'none';
     
-    // Hacer el campo de contraseña requerido
+    // Hacer el campo de contrasea requerido
     document.getElementById('passwordBodegaModal').required = true;
     
     document.getElementById('bodegaModal').style.display = 'block';
 }
 
-// Función para cerrar el modal de bodega
+// Funcin para cerrar el modal de bodega
 function cerrarBodegaModal() {
     document.getElementById('bodegaModal').style.display = 'none';
     editandoBodega = null;
 }
 
-// Función para configurar event listeners específicos de bodegas
+// Funcin para configurar event listeners especficos de bodegas
 function configurarEventListenersBodegas() {
-    // Botón Nueva Bodega
+    // Botn Nueva Bodega
     const btnMostrarFormularioBodega = document.getElementById('btnMostrarFormularioBodega');
     if (btnMostrarFormularioBodega) {
         btnMostrarFormularioBodega.removeEventListener('click', mostrarFormularioBodega);
         btnMostrarFormularioBodega.addEventListener('click', mostrarFormularioBodega);
     }
 
-    // Modal - botón X para cerrar
+    // Modal - botn X para cerrar
     const cerrarBodegaModalX = document.getElementById('cerrarBodegaModalX');
     if (cerrarBodegaModalX) {
         cerrarBodegaModalX.removeEventListener('click', cerrarBodegaModal);
         cerrarBodegaModalX.addEventListener('click', cerrarBodegaModal);
     }
 
-    // Modal - botón Cancelar
+    // Modal - botn Cancelar
     const btnCancelarBodegaModal = document.getElementById('btnCancelarBodegaModal');
     if (btnCancelarBodegaModal) {
         btnCancelarBodegaModal.removeEventListener('click', cerrarBodegaModal);
         btnCancelarBodegaModal.addEventListener('click', cerrarBodegaModal);
     }
 
-    // Modal - botón Guardar
+    // Modal - botn Guardar
     const btnGuardarBodegaModal = document.getElementById('btnGuardarBodegaModal');
     if (btnGuardarBodegaModal) {
         btnGuardarBodegaModal.removeEventListener('click', guardarBodegaModal);
         btnGuardarBodegaModal.addEventListener('click', guardarBodegaModal);
     }
     
-    // Modal - botón Agregar Cobertura
+    // Modal - botn Agregar Cobertura
     const btnAgregarCobertura = document.getElementById('btnAgregarCobertura');
     if (btnAgregarCobertura) {
         btnAgregarCobertura.removeEventListener('click', agregarCiudadACobertura);
@@ -8116,14 +8370,14 @@ function configurarEventListenersBodegas() {
     }
 }
 
-// Función para cerrar modal al hacer clic fuera
+// Funcin para cerrar modal al hacer clic fuera
 function cerrarModalFuera(event) {
     if (event.target === event.currentTarget) {
         cerrarBodegaModal();
     }
 }
 
-// Función para guardar bodega (nueva o editada)
+// Funcin para guardar bodega (nueva o editada)
 async function guardarBodegaModal() {
     console.log('=== DEBUG: guardarBodegaModal iniciada ===');
     
@@ -8136,9 +8390,9 @@ async function guardarBodegaModal() {
     console.log('DEBUG: Valores del formulario:');
     console.log('- nombre:', nombre);
     console.log('- email:', email);
-    console.log('- password:', password ? '[PRESENTE]' : '[VACÍO]');
+    console.log('- password:', password ? '[PRESENTE]' : '[VACO]');
     console.log('- prefijo:', prefijo);
-    console.log('- bodegaId (edición):', bodegaId);
+    console.log('- bodegaId (edicin):', bodegaId);
 
     // Validaciones
     if (!nombre || !email || !prefijo) {
@@ -8147,22 +8401,22 @@ async function guardarBodegaModal() {
         return;
     }
     
-    // Validar prefijo (2-5 letras mayúsculas)
+    // Validar prefijo (2-5 letras maysculas)
     if (!/^[A-Z]{2,5}$/.test(prefijo)) {
-        alert('El prefijo debe tener entre 2 y 5 letras (sin números ni símbolos)');
+        alert('El prefijo debe tener entre 2 y 5 letras (sin nmeros ni smbolos)');
         return;
     }
     
     // En modo crear, password es obligatorio
     if (!bodegaId && !password) {
-        alert('La contraseña es obligatoria para crear una nueva bodega');
+        alert('La contrasea es obligatoria para crear una nueva bodega');
         return;
     }
 
     // Validar formato de email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-        alert('Por favor, ingresa un email válido');
+        alert('Por favor, ingresa un email vlido');
         return;
     }
 
@@ -8173,7 +8427,7 @@ async function guardarBodegaModal() {
         es_admin: false
     };
     
-    // Solo incluir password si se proporcionó
+    // Solo incluir password si se proporcion
     if (password) {
         bodegaData.password = password;
     }
@@ -8209,7 +8463,7 @@ async function guardarBodegaModal() {
         const result = await response.json();
 
         if (response.ok) {
-            // Mostrar notificación de éxito
+            // Mostrar notificacin de xito
             if (window.pedidosManager && window.pedidosManager.mostrarNotificacion) {
                 window.pedidosManager.mostrarNotificacion(successMessage, 'success');
             } else {
@@ -8218,15 +8472,15 @@ async function guardarBodegaModal() {
             
             cerrarBodegaModal();
             
-            // Actualizar la lista automáticamente
+            // Actualizar la lista automticamente
             await actualizarListaBodegas();
             
-            // Reconfigurar event listeners después de actualizar
+            // Reconfigurar event listeners despus de actualizar
             setTimeout(() => {
                 configurarEventListenersBodegas();
             }, 100);
             
-            // Si es nueva bodega, abrir el modal de edición para agregar cobertura
+            // Si es nueva bodega, abrir el modal de edicin para agregar cobertura
             if (!bodegaId && result.id) {
                 setTimeout(() => {
                     alert('Ahora puedes agregar las ciudades de cobertura para esta bodega');
@@ -8239,11 +8493,11 @@ async function guardarBodegaModal() {
         }
     } catch (error) {
         console.error('Error al guardar bodega:', error);
-        alert('Error de conexión. Verifica que el servidor esté funcionando.');
+        alert('Error de conexin. Verifica que el servidor est funcionando.');
     }
 }
 
-// Función para actualizar la lista de bodegas
+// Funcin para actualizar la lista de bodegas
 async function actualizarListaBodegas() {
     try {
         // Intentar obtener bodegas del backend
@@ -8257,10 +8511,10 @@ async function actualizarListaBodegas() {
             bodegasData = await response.json();
             console.log('Bodegas cargadas desde backend:', bodegasData);
             
-            // Recargar las pestañas dinámicamente si el pedidosManager existe
+            // Recargar las pestaas dinmicamente si el pedidosManager existe
             if (window.pedidosManager && window.pedidosManager.cargarBodegas) {
                 await window.pedidosManager.cargarBodegas();
-                // Las pestañas ya se regeneran en cargarBodegas(), no necesitamos llamar configurarEventosPestanas() adicional
+                // Las pestaas ya se regeneran en cargarBodegas(), no necesitamos llamar configurarEventosPestanas() adicional
             }
         } else {
             throw new Error(`Error al obtener bodegas: ${response.status}`);
@@ -8268,17 +8522,17 @@ async function actualizarListaBodegas() {
     } catch (error) {
         console.warn('Error en backend, no hay datos disponibles:', error);
         
-        // No crear datos de ejemplo - empezar completamente vacío
+        // No crear datos de ejemplo - empezar completamente vaco
         bodegasData = [];
         
-        // Guardar estado vacío
+        // Guardar estado vaco
         localStorage.setItem('bodegasLocales', JSON.stringify([]));
     }
 
     renderizarTablaBodegas();
 }
 
-// Función para renderizar la tabla de bodegas
+// Funcin para renderizar la tabla de bodegas
 function renderizarTablaBodegas() {
     const tbody = document.getElementById('bodegasTableBody');
     if (!tbody) return;
@@ -8345,7 +8599,7 @@ function renderizarTablaBodegas() {
     });
 }
 
-// Función para formatear fecha
+// Funcin para formatear fecha
 function formatearFecha(fechaISO) {
     const fecha = new Date(fechaISO);
     return fecha.toLocaleDateString('es-ES', {
@@ -8355,9 +8609,9 @@ function formatearFecha(fechaISO) {
     });
 }
 
-// Función para eliminar bodega
+// Funcin para eliminar bodega
 async function eliminarBodega(id) {
-    if (!confirm('¿Estás seguro de que quieres eliminar esta bodega?')) {
+    if (!confirm('Ests seguro de que quieres eliminar esta bodega?')) {
         return;
     }
 
@@ -8392,7 +8646,7 @@ async function eliminarBodega(id) {
     }
 }
 
-// Función para editar bodega
+// Funcin para editar bodega
 async function editarBodega(id) {
     try {
         // Obtener datos actualizados de la bodega desde el servidor
@@ -8403,7 +8657,7 @@ async function editarBodega(id) {
         });
         
         if (!response.ok) {
-            throw new Error('No se pudo obtener la información de la bodega');
+            throw new Error('No se pudo obtener la informacin de la bodega');
         }
         
         const bodega = await response.json();
@@ -8413,17 +8667,17 @@ async function editarBodega(id) {
         document.getElementById('bodegaIdModal').value = bodega.id;
         document.getElementById('nombreBodegaModal').value = bodega.nombre;
         document.getElementById('emailBodegaModal').value = bodega.email;
-        document.getElementById('passwordBodegaModal').value = ''; // No mostrar contraseña por seguridad
+        document.getElementById('passwordBodegaModal').value = ''; // No mostrar contrasea por seguridad
         document.getElementById('prefijoBodegaModal').value = bodega.prefijo_guia || '';
         
-        // Mostrar hint de contraseña
+        // Mostrar hint de contrasea
         const passwordHint = document.getElementById('passwordHint');
         if (passwordHint) passwordHint.style.display = 'block';
         
-        // Hacer el campo de contraseña no requerido (al editar es opcional)
+        // Hacer el campo de contrasea no requerido (al editar es opcional)
         document.getElementById('passwordBodegaModal').required = false;
         
-        // Mostrar sección de cobertura
+        // Mostrar seccin de cobertura
         document.getElementById('seccionCobertura').style.display = 'block';
         
         // Renderizar cobertura actual
@@ -8442,73 +8696,73 @@ async function editarBodega(id) {
 
 // Configurar todos los event listeners para cumplir con CSP
 function configurarEventListeners() {
-    console.log('🎯 Configurando event listeners principales...');
+    console.log(' Configurando event listeners principales...');
     
     // Botones principales
     const btnMostrarFormulario = document.getElementById('btnMostrarFormulario');
     if (btnMostrarFormulario) {
-        console.log('✅ Configurando botón Nuevo Pedido');
+        console.log(' Configurando botn Nuevo Pedido');
         btnMostrarFormulario.addEventListener('click', () => {
-            console.log('🖱️ Click en Nuevo Pedido');
+            console.log(' Click en Nuevo Pedido');
             mostrarFormulario();
         });
     } else {
-        console.error('❌ Botón btnMostrarFormulario no encontrado');
+        console.error(' Botn btnMostrarFormulario no encontrado');
     }
 
     const btnMostrarImportar = document.getElementById('btnMostrarImportar');
     if (btnMostrarImportar) {
-        console.log('✅ Configurando botón Importar');
+        console.log(' Configurando botn Importar');
         btnMostrarImportar.addEventListener('click', () => {
-            console.log('🖱️ Click en Importar');
+            console.log(' Click en Importar');
             mostrarImportar();
         });
     } else {
-        console.error('❌ Botón btnMostrarImportar no encontrado');
+        console.error(' Botn btnMostrarImportar no encontrado');
     }
 
     const btnMostrarImportarActualizaciones = document.getElementById('btnMostrarImportarActualizaciones');
     if (btnMostrarImportarActualizaciones) {
-        console.log('✅ Configurando botón Actualizar Estados');
+        console.log(' Configurando botn Actualizar Estados');
         btnMostrarImportarActualizaciones.addEventListener('click', () => {
-            console.log('🖱️ Click en Actualizar Estados');
+            console.log(' Click en Actualizar Estados');
             mostrarImportarActualizaciones();
         });
     } else {
-        console.error('❌ Botón btnMostrarImportarActualizaciones no encontrado');
+        console.error(' Botn btnMostrarImportarActualizaciones no encontrado');
     }
 
     const btnActualizarDatosAdmin = document.getElementById('btnActualizarDatosAdmin');
     if (btnActualizarDatosAdmin) {
-        console.log('✅ Configurando botón Actualizar Datos');
+        console.log(' Configurando botn Actualizar Datos');
         btnActualizarDatosAdmin.addEventListener('click', async () => {
-            console.log('🖱️ Click en Actualizar Datos');
+            console.log(' Click en Actualizar Datos');
             if (window.pedidosManager) {
                 await window.pedidosManager.actualizarDatosAdmin();
             }
         });
     } else {
-        console.error('❌ Botón btnActualizarDatosAdmin no encontrado');
+        console.error(' Botn btnActualizarDatosAdmin no encontrado');
     }
 
     const btnMostrarConfiguracion = document.getElementById('btnMostrarConfiguracion');
     if (btnMostrarConfiguracion) {
-        console.log('✅ Configurando botón Configuración');
+        console.log(' Configurando botn Configuracin');
         btnMostrarConfiguracion.addEventListener('click', () => {
-            console.log('🖱️ Click en Configuración');
+            console.log(' Click en Configuracin');
             mostrarConfiguracion();
         });
     } else {
-        console.error('❌ Botón btnMostrarConfiguracion no encontrado');
+        console.error(' Botn btnMostrarConfiguracion no encontrado');
     }
 
     const btnMostrarLiquidacion = document.getElementById('btnMostrarLiquidacion');
     if (btnMostrarLiquidacion && !btnMostrarLiquidacion._listenerAdded) {
         btnMostrarLiquidacion._listenerAdded = true;
-        console.log('✅ Configurando botón Liquidación');
+        console.log(' Configurando botn Liquidacin');
         btnMostrarLiquidacion.addEventListener('click', async (e) => {
             e.stopPropagation();
-            console.log('🖱️ Click en Liquidación');
+            console.log(' Click en Liquidacin');
             if (window.pedidosManager) {
                 await window.pedidosManager.abrirLiquidacionModal();
             }
@@ -8517,9 +8771,9 @@ function configurarEventListeners() {
 
     const btnMostrarPagos = document.getElementById('btnMostrarPagos');
     if (btnMostrarPagos) {
-        console.log('✅ Configurando botón Pagos');
+        console.log(' Configurando botn Pagos');
         btnMostrarPagos.addEventListener('click', async () => {
-            console.log('🖱️ Click en Pagos');
+            console.log(' Click en Pagos');
             if (window.pedidosManager) {
                 await window.pedidosManager.abrirPagosModal();
             }
@@ -8528,45 +8782,45 @@ function configurarEventListeners() {
 
     const btnMostrarWallet = document.getElementById('btnMostrarWallet');
     if (btnMostrarWallet) {
-        console.log('✅ Configurando botón Wallet');
+        console.log(' Configurando botn Wallet');
         btnMostrarWallet.addEventListener('click', async () => {
-            console.log('🖱️ Click en Wallet');
+            console.log(' Click en Wallet');
             if (window.pedidosManager) {
                 await window.pedidosManager.abrirWalletModal();
             }
         });
     }
 
-    // ===== BOTÓN RETIROS =====
+    // ===== BOTN RETIROS =====
     const btnMostrarRetiros = document.getElementById('btnMostrarRetiros');
     if (btnMostrarRetiros) {
-        console.log('✅ Configurando botón Retiros');
+        console.log(' Configurando botn Retiros');
         btnMostrarRetiros.addEventListener('click', async () => {
-            console.log('🖱️ Click en Retiros');
+            console.log(' Click en Retiros');
             if (window.pedidosManager) {
                 await window.pedidosManager.abrirRetirosModal();
             }
         });
     }
 
-    // ===== BOTÓN ANULACIONES =====
+    // ===== BOTN ANULACIONES =====
     const btnMostrarAnulaciones = document.getElementById('btnMostrarAnulaciones');
     if (btnMostrarAnulaciones) {
-        console.log('✅ Configurando botón Anulaciones');
+        console.log(' Configurando botn Anulaciones');
         btnMostrarAnulaciones.addEventListener('click', async () => {
-            console.log('🖱️ Click en Anulaciones');
+            console.log(' Click en Anulaciones');
             if (window.pedidosManager) {
                 await window.pedidosManager.abrirAnulacionesModal();
             }
         });
     }
 
-    // ===== BOTÓN PRODUCTOS ADMIN =====
+    // ===== BOTN PRODUCTOS ADMIN =====
     const btnMostrarProductosAdmin = document.getElementById('btnMostrarProductosAdmin');
     if (btnMostrarProductosAdmin) {
-        console.log('✅ Configurando botón Productos Admin');
+        console.log(' Configurando botn Productos Admin');
         btnMostrarProductosAdmin.addEventListener('click', async () => {
-            console.log('🖱️ Click en Productos Admin');
+            console.log(' Click en Productos Admin');
             if (window.pedidosManager) {
                 await window.pedidosManager.abrirProductosAdminModal();
             }
@@ -8753,17 +9007,17 @@ function configurarEventListeners() {
         btnSubirSoporte.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            console.log('📤 Click en Subir soporte');
+            console.log(' Click en Subir soporte');
             liqSoporteArchivo.value = ''; // Limpiar antes de abrir
             liqSoporteArchivo.click();
         });
         
         liqSoporteArchivo.addEventListener('change', async (e) => {
-            console.log('📁 Archivo seleccionado:', e.target.files?.[0]?.name);
+            console.log(' Archivo seleccionado:', e.target.files?.[0]?.name);
             e.stopPropagation();
             const file = e.target.files?.[0];
             if (!file) {
-                console.log('⚠️ No se seleccionó archivo');
+                console.log(' No se seleccion archivo');
                 return;
             }
             await window.pedidosManager?.cargarSoporteLiquidacion(file);
@@ -8935,10 +9189,10 @@ function configurarEventListeners() {
         btnCerrarPedidoModal.addEventListener('click', cerrarModal);
     }
 
-    // Event listener para botones de acción en el modal de detalles
-    const pedidoModal = document.getElementById('pedidoModal');
-    if (pedidoModal) {
-        pedidoModal.addEventListener('click', (e) => {
+    // Event listener para botones de accin en el modal de detalles
+    const detalleModal = document.getElementById('detalleModal');
+    if (detalleModal) {
+        detalleModal.addEventListener('click', (e) => {
             const button = e.target.closest('button[data-action]');
             if (button) {
                 e.preventDefault();
@@ -8947,24 +9201,24 @@ function configurarEventListeners() {
                 const action = button.getAttribute('data-action');
                 const pedidoId = button.getAttribute('data-id');
                 
-                console.log('🖱️ Modal button clicked:', action, pedidoId);
+                console.log(' Detalle modal button clicked:', action, pedidoId);
                 
                 // Validar que window.pedidosManager existe
                 if (!window.pedidosManager) {
-                    console.error('❌ pedidosManager no está disponible');
+                    console.error(' pedidosManager no est disponible');
                     return;
                 }
                 
                 if (action === 'entregar' && pedidoId) {
                     window.pedidosManager.marcarComoEntregado(pedidoId);
                 } else if (action === 'editar' && pedidoId) {
-                    window.pedidosManager.cerrarModal(); // Cerrar modal de detalles
-                    // Agregar un pequeño delay para evitar conflictos
+                    window.pedidosManager.cerrarDetalleModal();
+                    // Agregar un pequeo delay para evitar conflictos
                     setTimeout(() => {
                         window.pedidosManager.mostrarFormulario(pedidoId);
                     }, 100);
                 } else if (action === 'cerrar') {
-                    window.pedidosManager.cerrarModal();
+                    window.pedidosManager.cerrarDetalleModal();
                 }
             }
         });
@@ -8983,12 +9237,12 @@ function configurarEventListeners() {
     const uploadBox = document.getElementById('uploadBox');
     if (uploadBox) {
         uploadBox.addEventListener('click', () => {
-            console.log('📤 UploadBox clickeado');
+            console.log(' UploadBox clickeado');
             const fileInput = document.getElementById('fileInput');
             if (fileInput) {
                 fileInput.click();
             } else {
-                console.error('❌ FileInput no encontrado');
+                console.error(' FileInput no encontrado');
             }
         });
     }
@@ -9028,25 +9282,35 @@ function configurarEventListeners() {
         btnCerrarModalExportarExcel.addEventListener('click', cerrarModalExportarExcel);
     }
 
-    // Event listener para el input de búsqueda
+    // Event listener para el input de busqueda
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
         searchInput.addEventListener('keyup', function(e) {
-            console.log('🔍 Búsqueda ejecutada:', e.target.value);
+            console.log(' Bsqueda ejecutada:', e.target.value);
             filtrarPedidos();
         });
-        // También escuchar cambios para cuando se borre con botón
+        // Tambin escuchar cambios para cuando se borre con botn
         searchInput.addEventListener('input', function(e) {
-            console.log('🔍 Input cambió:', e.target.value);
+            console.log(' Input cambi:', e.target.value);
             filtrarPedidos();
         });
     }
 
-    // Event listeners para cálculo automático de total
+    const filterTienda = document.getElementById('filterTienda');
+    if (filterTienda) {
+        filterTienda.addEventListener('keyup', function(e) {
+            filtrarPedidos();
+        });
+        filterTienda.addEventListener('input', function(e) {
+            filtrarPedidos();
+        });
+    }
+
+    // Event listeners para clculo automtico de total
     const recaudoInput = document.getElementById('recaudo');
     if (recaudoInput) {
         recaudoInput.addEventListener('input', function(e) {
-            console.log('💰 Recaudo cambió:', e.target.value);
+            console.log(' Recaudo cambi:', e.target.value);
             calcularTotal();
         });
     }
@@ -9054,13 +9318,13 @@ function configurarEventListeners() {
     const valorDomicilioInput = document.getElementById('valorDomicilio');
     if (valorDomicilioInput) {
         valorDomicilioInput.addEventListener('input', function(e) {
-            console.log('🚚 Valor domicilio cambió:', e.target.value);
+            console.log(' Valor domicilio cambi:', e.target.value);
             calcularTotal();
         });
     }
 
-    // Event listeners para archivos de importación
-    // El fileInput se configura dinámicamente cuando se abre el modal
+    // Event listeners para archivos de importacin
+    // El fileInput se configura dinmicamente cuando se abre el modal
     // const fileInput = document.getElementById('fileInput');
     // if (fileInput) {
     //     fileInput.addEventListener('change', manejarArchivoSeleccionado);
@@ -9077,20 +9341,25 @@ function configurarEventListeners() {
         checkbox.addEventListener('change', actualizarFiltroEstados);
     });
 
-    // Event listeners para filtros de exportación
+    // Event listeners para filtros de exportacin
     const exportCheckboxes = document.querySelectorAll('#estadosCheckboxes input[type="checkbox"]');
     exportCheckboxes.forEach(checkbox => {
         checkbox.addEventListener('change', actualizarContadorExportacion);
     });
     
-    // Event listener para fecha de exportación de entrega
+    // Event listener para fecha de exportacin de entrega
     const fechaExportacionEntrega = document.getElementById('fechaExportacionEntrega');
     if (fechaExportacionEntrega) {
         fechaExportacionEntrega.addEventListener('change', actualizarContadorExportacion);
     }
 
+    const filterTiendaExport = document.getElementById('filterTiendaExport');
+    if (filterTiendaExport) {
+        filterTiendaExport.addEventListener('input', actualizarContadorExportacion);
+    }
+
     
-    // Event listeners para paginación
+    // Event listeners para paginacin
     const btnPaginaAnterior = document.getElementById('btnPaginaAnterior');
     if (btnPaginaAnterior) {
         btnPaginaAnterior.addEventListener('click', () => {
@@ -9134,7 +9403,7 @@ function configurarEventListeners() {
         });
     }
 
-    // Event listener para cambiar registros por página
+    // Event listener para cambiar registros por pgina
     const selectRegistros = document.getElementById('selectRegistrosPorPagina');
     if (selectRegistros) {
         // Cargar valor guardado
@@ -9182,10 +9451,10 @@ function configurarEventListeners() {
         ciudadSelect.addEventListener('change', actualizarValorDomicilio);
     }
     
-    // Event listeners para modales de configuración
-    // Estas funciones se configurarán cuando se abran los modales
+    // Event listeners para modales de configuracin
+    // Estas funciones se configurarn cuando se abran los modales
     setTimeout(() => {
-        // Botones de pestañas de configuración
+        // Botones de pestaas de configuracin
         const tabButtons = document.querySelectorAll('[onclick*="cambiarTabConfig"]');
         tabButtons.forEach(btn => {
             const tabName = btn.getAttribute('onclick').match(/'([^']+)'/);
@@ -9238,7 +9507,7 @@ function configurarEventListeners() {
             });
         }
 
-        // Área de subir archivo de ciudades
+        // rea de subir archivo de ciudades
         const uploadBoxCiudades = document.getElementById('uploadBoxCiudades');
         if (uploadBoxCiudades) {
             uploadBoxCiudades.addEventListener('click', () => {
@@ -9257,7 +9526,7 @@ function configurarEventListeners() {
         }
 
         // Event listeners para los nuevos IDs
-        // Tabs de configuración
+        // Tabs de configuracin
         const tabCiudadesBtn = document.getElementById('tabCiudadesBtn');
         if (tabCiudadesBtn) {
             tabCiudadesBtn.addEventListener('click', () => cambiarTabConfig('ciudades'));
@@ -9273,7 +9542,7 @@ function configurarEventListeners() {
             tabGeneralBtn.addEventListener('click', () => cambiarTabConfig('general'));
         }
 
-        // Botones de cerrar configuración
+        // Botones de cerrar configuracin
         const cerrarConfiguracionModalX = document.getElementById('cerrarConfiguracionModalX');
         if (cerrarConfiguracionModalX) {
             cerrarConfiguracionModalX.addEventListener('click', cerrarConfiguracionModal);
@@ -9284,7 +9553,7 @@ function configurarEventListeners() {
             btnCerrarConfiguracionModal.addEventListener('click', cerrarConfiguracionModal);
         }
 
-        // Botones de exportación
+        // Botones de exportacin
         const btnEjecutarExportacionExcel = document.getElementById('btnEjecutarExportacionExcel');
         if (btnEjecutarExportacionExcel) {
             btnEjecutarExportacionExcel.addEventListener('click', ejecutarExportacionExcel);
@@ -9321,33 +9590,33 @@ function configurarEventListeners() {
     }, 1000);
 }
 
-// Ejecutar configuración de event listeners cuando el DOM esté listo
+// Ejecutar configuracin de event listeners cuando el DOM est listo
 document.addEventListener('DOMContentLoaded', () => {
     configurarEventListeners();
-    // Configurar event listeners de bodegas también
+    // Configurar event listeners de bodegas tambin
     setTimeout(() => {
         configurarEventListenersBodegas();
     }, 500);
     
-    // ===== FILTRO POR CLIC EN TARJETAS DE ESTADÍSTICAS =====
+    // ===== FILTRO POR CLIC EN TARJETAS DE ESTADSTICAS =====
     configurarFiltroTarjetasEstadisticas();
 });
 
-// También ejecutar después de que se cargue la interfaz
+// Tambin ejecutar despus de que se cargue la interfaz
 window.addEventListener('load', () => {
     configurarEventListeners();
     setTimeout(() => {
         configurarEventListenersBodegas();
     }, 500);
     
-    // Configurar filtro de tarjetas también en load
+    // Configurar filtro de tarjetas tambin en load
     configurarFiltroTarjetasEstadisticas();
 });
 
 // Variable para estado del filtro actual
 let filtroEstadoActivo = '';
 
-// Función para configurar el filtro por clic en tarjetas de estadísticas
+// Funcin para configurar el filtro por clic en tarjetas de estadsticas
 function configurarFiltroTarjetasEstadisticas() {
     const statsGrid = document.getElementById('statsGrid');
     if (!statsGrid) return;
@@ -9371,20 +9640,20 @@ function configurarFiltroTarjetasEstadisticas() {
         if (filtroEstadoActivo === estado) {
             filtroEstadoActivo = '';
             aplicarFiltroEstadoAdmin('');
-            console.log('🔍 Filtro removido - mostrando todos');
+            console.log(' Filtro removido - mostrando todos');
         } else {
             // Aplicar nuevo filtro
             filtroEstadoActivo = estado;
             statCard.classList.add('active');
             aplicarFiltroEstadoAdmin(estado);
-            console.log(`🔍 Filtrando por estado: ${estado || 'TODOS'}`);
+            console.log(` Filtrando por estado: ${estado || 'TODOS'}`);
         }
     });
     
-    console.log('✅ Filtro de tarjetas de estadísticas configurado');
+    console.log(' Filtro de tarjetas de estadsticas configurado');
 }
 
-// Función para aplicar filtro de estado en la tabla del admin
+// Funcin para aplicar filtro de estado en la tabla del admin
 function aplicarFiltroEstadoAdmin(estado) {
     if (!window.pedidosManager) {
         console.warn('pedidosManager no disponible');
@@ -9429,7 +9698,7 @@ if (typeof PedidosManager !== 'undefined') {
         if (!pedidos || pedidos.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="12" style="text-align: center; padding: 40px; color: #95a5a6;">
+                    <td colspan="14" style="text-align: center; padding: 40px; color: #95a5a6;">
                         <i class="fas fa-filter" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
                         ${filtroEstado ? `No hay pedidos con estado "${filtroEstado}"` : 'No hay pedidos para mostrar'}
                     </td>
@@ -9438,7 +9707,7 @@ if (typeof PedidosManager !== 'undefined') {
             return;
         }
         
-        // Usar la función normal de renderizado pero con los pedidos filtrados
+        // Usar la funcin normal de renderizado pero con los pedidos filtrados
         const bodegaOriginal = this.bodegaActual;
         const pedidosOriginales = this.pedidosPorBodega[bodegaOriginal];
         
@@ -9457,9 +9726,9 @@ if (typeof PedidosManager !== 'undefined') {
     };
 }
 
-// Función para exportar ciudades
+// Funcin para exportar ciudades
 function exportarCiudades() {
-    console.log('📊 Exportando ciudades...');
+    console.log(' Exportando ciudades...');
     
     try {
         // Obtener las ciudades de la API
@@ -9500,15 +9769,15 @@ function exportarCiudades() {
 }
 
 // ===================================================
-// 🏪 GESTIÓN DE TIENDAS
+//  GESTIN DE TIENDAS
 // ===================================================
 
-// Variable global para gestión de tiendas
+// Variable global para gestin de tiendas
 let tiendaEditando = null;
 
 // Event listeners para tiendas
 document.addEventListener('DOMContentLoaded', function() {
-    // Botón para crear nueva tienda
+    // Botn para crear nueva tienda
     const btnCrearTienda = document.getElementById('btnCrearTienda');
     if (btnCrearTienda) {
         btnCrearTienda.addEventListener('click', () => mostrarModalTienda(null));
@@ -9544,8 +9813,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const tabTiendasBtn = document.getElementById('tabTiendasBtn');
     if (tabTiendasBtn) {
         tabTiendasBtn.addEventListener('click', function() {
-            console.log('🏪 Pestaña tiendas clickeada, cargando datos...');
-            // Cargar tiendas cada vez que se hace clic en la pestaña
+            console.log(' Pestaa tiendas clickeada, cargando datos...');
+            // Cargar tiendas cada vez que se hace clic en la pestaa
             cargarTiendas();
         });
     }
@@ -9553,7 +9822,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Mostrar modal para crear/editar tienda
 function mostrarModalTienda(tienda = null) {
-    console.log('🎯 MODO MODAL:', tienda ? 'EDICIÓN' : 'CREACIÓN', '| Datos:', tienda);
+    console.log(' MODO MODAL:', tienda ? 'EDICIN' : 'CREACIN', '| Datos:', tienda);
     
     const modal = document.getElementById('modalTienda');
     const titulo = document.getElementById('tituloModalTienda');
@@ -9562,7 +9831,7 @@ function mostrarModalTienda(tienda = null) {
 
     tiendaEditando = tienda;
 
-    // 📝 Obtener todos los campos del formulario
+    //  Obtener todos los campos del formulario
     const campos = {
         cedula_nit: document.getElementById('cedula_nit'),
         nombre_comercial: document.getElementById('nombre_comercial'),
@@ -9576,7 +9845,7 @@ function mostrarModalTienda(tienda = null) {
     };
 
     if (tienda) {
-        // Modo edición
+        // Modo edicin
         titulo.innerHTML = '<i class="fas fa-edit"></i> Editar Tienda';
         textoBoton.textContent = 'Actualizar Tienda';
         
@@ -9591,8 +9860,8 @@ function mostrarModalTienda(tienda = null) {
         campos.descuento_porcentaje.value = tienda.descuento_porcentaje || '';
         campos.descuento_fijo.value = tienda.descuento_fijo || '';
         
-        // 🎨 CONFIGURAR CAMPOS CON ESTILOS VISUALES
-        // Solo nombre comercial y teléfono son editables
+        //  CONFIGURAR CAMPOS CON ESTILOS VISUALES
+        // Solo nombre comercial y telfono son editables
         const camposEditables = ['nombre_comercial', 'telefono_tienda'];
         
         Object.keys(campos).forEach(nombreCampo => {
@@ -9600,7 +9869,7 @@ function mostrarModalTienda(tienda = null) {
             const label = campo.closest('.form-group')?.querySelector('label');
             
             if (camposEditables.includes(nombreCampo)) {
-                // ✅ Campo EDITABLE
+                //  Campo EDITABLE
                 campo.disabled = false;
                 campo.classList.remove('readonly-field');
                 campo.classList.add('editable-field');
@@ -9609,7 +9878,7 @@ function mostrarModalTienda(tienda = null) {
                     label.style.fontWeight = '600';
                 }
             } else {
-                // 🔒 Campo NO EDITABLE
+                //  Campo NO EDITABLE
                 campo.disabled = true;
                 campo.classList.remove('editable-field');
                 campo.classList.add('readonly-field');
@@ -9621,12 +9890,12 @@ function mostrarModalTienda(tienda = null) {
         });
         
     } else {
-        // Modo creación
+        // Modo creacin
         titulo.innerHTML = '<i class="fas fa-store"></i> Registrar Nueva Tienda';
         textoBoton.textContent = 'Registrar Tienda';
         form.reset();
         
-        // 🔓 Habilitar TODOS los campos para creación
+        //  Habilitar TODOS los campos para creacin
         Object.keys(campos).forEach(nombreCampo => {
             const campo = campos[nombreCampo];
             const label = campo.closest('.form-group')?.querySelector('label');
@@ -9643,7 +9912,7 @@ function mostrarModalTienda(tienda = null) {
     modal.style.display = 'block';
     document.body.style.overflow = 'hidden';
     
-    // 🎯 Enfocar primer campo editable
+    //  Enfocar primer campo editable
     setTimeout(() => {
         if (tienda) {
             campos.nombre_comercial.focus();
@@ -9673,15 +9942,15 @@ async function manejarSubmitTienda(event) {
     let datos;
     
     if (tiendaEditando) {
-        // 🔒 MODO EDICIÓN: Solo enviar campos editables
+        //  MODO EDICIN: Solo enviar campos editables
         datos = {
             telefono: formData.get('telefono_tienda'),
             nombre_comercial: formData.get('nombre_comercial')
-            // No enviamos otros campos para evitar sobrescribir datos críticos
+            // No enviamos otros campos para evitar sobrescribir datos crticos
         };
-        console.log('✏️ Modo edición - Solo enviando campos editables:', datos);
+        console.log(' Modo edicin - Solo enviando campos editables:', datos);
     } else {
-        // ➕ MODO CREACIÓN: Enviar todos los campos
+        //  MODO CREACIN: Enviar todos los campos
         datos = {
             cedula_nit: formData.get('cedula_nit'),
             nombre_representante: formData.get('nombre_representante'),
@@ -9693,10 +9962,10 @@ async function manejarSubmitTienda(event) {
             descuento_porcentaje: parseFloat(formData.get('descuento_porcentaje')) || 0,
             descuento_fijo: parseFloat(formData.get('descuento_fijo')) || 0
         };
-        console.log('➕ Modo creación - Enviando todos los campos:', datos);
+        console.log(' Modo creacin - Enviando todos los campos:', datos);
     }
 
-    console.log('📤 Datos a enviar:', datos);
+    console.log(' Datos a enviar:', datos);
 
     const btnGuardar = document.getElementById('btnGuardarTienda');
     const textoOriginal = btnGuardar.innerHTML;
@@ -9730,7 +9999,7 @@ async function manejarSubmitTienda(event) {
 
         if (response.ok) {
             const resultado = await response.json();
-            console.log('✅ Tienda guardada:', resultado);
+            console.log(' Tienda guardada:', resultado);
             
             if (window.pedidosManager && window.pedidosManager.mostrarNotificacion) {
                 window.pedidosManager.mostrarNotificacion(
@@ -9744,9 +10013,9 @@ async function manejarSubmitTienda(event) {
             
         } else {
             const errorData = await response.text();
-            console.error('❌ Error del servidor:', response.status, errorData);
-            console.error('❌ Response headers:', [...response.headers.entries()]);
-            console.error('❌ Request que falló:', {
+            console.error(' Error del servidor:', response.status, errorData);
+            console.error(' Response headers:', [...response.headers.entries()]);
+            console.error(' Request que fall:', {
                 url: response.url,
                 method: tiendaEditando ? 'PUT' : 'POST',
                 datos: datos
@@ -9755,7 +10024,7 @@ async function manejarSubmitTienda(event) {
         }
 
     } catch (error) {
-        console.error('❌ Error completo:', error);
+        console.error(' Error completo:', error);
         if (window.pedidosManager && window.pedidosManager.mostrarNotificacion) {
             window.pedidosManager.mostrarNotificacion(
                 error.message || 'Error al guardar la tienda', 
@@ -9770,10 +10039,10 @@ async function manejarSubmitTienda(event) {
 
 // Cargar lista de tiendas
 async function cargarTiendas() {
-    console.log('🔄 Cargando tiendas...');
+    console.log(' Cargando tiendas...');
     try {
         const token = localStorage.getItem('token');
-        console.log('🔑 Token:', token ? 'Presente' : 'Ausente');
+        console.log(' Token:', token ? 'Presente' : 'Ausente');
         
         const response = await fetch('/api/tiendas/listar', {
             headers: {
@@ -9781,20 +10050,20 @@ async function cargarTiendas() {
             }
         });
 
-        console.log('📡 Response status:', response.status);
-        console.log('📡 Response ok:', response.ok);
+        console.log(' Response status:', response.status);
+        console.log(' Response ok:', response.ok);
 
         if (response.ok) {
             const data = await response.json();
-            console.log('📊 Datos recibidos:', data);
+            console.log(' Datos recibidos:', data);
             mostrarTablaTiendas(data.tiendas || []);
         } else {
             const errorText = await response.text();
-            console.error('❌ Error cargando tiendas:', errorText);
-            console.error('❌ Status:', response.status);
+            console.error(' Error cargando tiendas:', errorText);
+            console.error(' Status:', response.status);
         }
     } catch (error) {
-        console.error('❌ Error cargando tiendas:', error);
+        console.error(' Error cargando tiendas:', error);
     }
 }
 
@@ -9807,26 +10076,26 @@ function mostrarTablaTiendas(tiendas) {
         return;
     }
 
-    // 💾 Almacenar tiendas globalmente para acceso fácil
+    //  Almacenar tiendas globalmente para acceso fcil
     window.tiendasData = tiendas.reduce((acc, tienda) => {
         acc[tienda.id] = tienda;
         return acc;
     }, {});
 
-    // 🗂️ Almacenar todas las tiendas para filtrado
+    //  Almacenar todas las tiendas para filtrado
     window.todasLasTiendas = tiendas;
 
     // Renderizar tabla
     renderizarTablaTiendas(tiendas);
     
-    // 🔗 Agregar event listeners para los botones (sin onclick inline)
+    //  Agregar event listeners para los botones (sin onclick inline)
     configurarEventListenersTiendas();
     
-    // 🔍 Configurar filtro de búsqueda
+    //  Configurar filtro de busqueda
     configurarFiltroTiendas();
 }
 
-// 🎨 Renderizar tabla de tiendas (separado para reutilización en filtrado)
+//  Renderizar tabla de tiendas (separado para reutilizacin en filtrado)
 function renderizarTablaTiendas(tiendas) {
     const tbody = document.querySelector('#tablaTiendas tbody');
     
@@ -9836,7 +10105,7 @@ function renderizarTablaTiendas(tiendas) {
     }
 
     const filas = tiendas.map((tienda, index) => {
-        console.log('🏗️ Generando fila para tienda ID:', tienda.id, 'Nombre:', tienda.nombre_comercial);
+        console.log(' Generando fila para tienda ID:', tienda.id, 'Nombre:', tienda.nombre_comercial);
         
         const fechaRegistro = new Date(tienda.fecha_registro).toLocaleDateString('es-CO');
         const estadoBadge = tienda.estado ? 
@@ -9853,26 +10122,33 @@ function renderizarTablaTiendas(tiendas) {
                 <td>${estadoBadge}</td>
                 <td>${fechaRegistro}</td>
                 <td>
-                    <div class="action-buttons">
-                        <button type="button" class="btn-icon btn-edit" 
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-warning" 
                                 data-tienda-id="${tienda.id}"
                                 data-action="edit"
                                 title="Editar tienda">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button type="button" class="btn-icon btn-wallet" 
+                        <button type="button" class="btn btn-sm btn-info" 
                                 data-tienda-id="${tienda.id}"
                                 data-nombre="${tienda.nombre_comercial}"
                                 data-action="wallet"
                                 title="Ver wallet">
                             <i class="fas fa-wallet"></i>
                         </button>
-                        <button type="button" class="btn-icon ${tienda.estado ? 'btn-delete' : 'btn-success'}" 
+                        <button type="button" class="btn btn-sm ${tienda.estado ? 'btn-danger' : 'btn-success'}" 
                                 data-tienda-id="${tienda.id}"
                                 data-estado="${!tienda.estado}"
                                 data-action="toggle"
                                 title="${tienda.estado ? 'Desactivar' : 'Activar'} tienda">
                             <i class="fas fa-${tienda.estado ? 'ban' : 'check'}"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-warning"
+                                data-tienda-id="${tienda.id}"
+                                data-nombre="${tienda.nombre_comercial}"
+                                data-action="reset-pass"
+                                title="Asignar contrasena temporal">
+                            <i class="fas fa-key"></i>
                         </button>
                     </div>
                 </td>
@@ -9883,26 +10159,26 @@ function renderizarTablaTiendas(tiendas) {
     tbody.innerHTML = filas;
 }
 
-// 🔍 Configurar filtro de búsqueda de tiendas
+// Configurar filtro de busqueda de tiendas
 function configurarFiltroTiendas() {
     const filtroInput = document.getElementById('filtroTiendas');
     if (!filtroInput) return;
     
-    console.log('🔧 Configurando filtro de búsqueda de tiendas...');
+    console.log('Configurando filtro de busqueda de tiendas...');
     
     filtroInput.addEventListener('input', function(event) {
         const termino = event.target.value.toLowerCase().trim();
-        console.log('🔍 Filtrando tiendas por:', termino);
+        console.log('Filtrando tiendas por:', termino);
         
         if (!window.todasLasTiendas) return;
         
         let tiendasFiltradas;
         
         if (termino === '') {
-            // Si no hay término de búsqueda, mostrar todas las tiendas
+            // Si no hay termino de busqueda, mostrar todas las tiendas
             tiendasFiltradas = window.todasLasTiendas;
         } else {
-            // Filtrar por cédula/NIT o nombre comercial
+            // Filtrar por cedula/NIT o nombre comercial
             tiendasFiltradas = window.todasLasTiendas.filter(tienda => {
                 const cedula = (tienda.cedula_nit || '').toLowerCase();
                 const nombreComercial = (tienda.nombre_comercial || '').toLowerCase();
@@ -9911,7 +10187,7 @@ function configurarFiltroTiendas() {
             });
         }
         
-        console.log(`📊 Tiendas filtradas: ${tiendasFiltradas.length} de ${window.todasLasTiendas.length}`);
+        console.log(` Tiendas filtradas: ${tiendasFiltradas.length} de ${window.todasLasTiendas.length}`);
         
         // Re-renderizar tabla con tiendas filtradas
         renderizarTablaTiendas(tiendasFiltradas);
@@ -9921,14 +10197,14 @@ function configurarFiltroTiendas() {
     });
 }
 
-// 🔗 Configurar event listeners para botones de tiendas (sin onclick inline)
+//  Configurar event listeners para botones de tiendas (sin onclick inline)
 function configurarEventListenersTiendas() {
-    console.log('🔧 Configurando event listeners para botones de tiendas...');
+    console.log(' Configurando event listeners para botones de tiendas...');
     
     const tablaTiendas = document.querySelector('#tablaTiendas tbody');
     if (!tablaTiendas) return;
     
-    // Usar delegación de eventos para manejar todos los botones
+    // Usar delegacin de eventos para manejar todos los botones
     tablaTiendas.addEventListener('click', function(event) {
         const button = event.target.closest('button[data-action]');
         if (!button) return;
@@ -9936,17 +10212,17 @@ function configurarEventListenersTiendas() {
         const action = button.getAttribute('data-action');
         const tiendaId = button.getAttribute('data-tienda-id');
         
-        console.log('🖱️ Click en botón:', action, 'para tienda ID:', tiendaId);
+        console.log(' Click en botn:', action, 'para tienda ID:', tiendaId);
         
         switch (action) {
             case 'edit':
-                console.log('✏️ Editando tienda...');
+                console.log(' Editando tienda...');
                 window.editarTienda(parseInt(tiendaId));
                 break;
                 
             case 'wallet':
                 const nombre = button.getAttribute('data-nombre');
-                console.log('💰 Abriendo wallet para:', nombre);
+                console.log(' Abriendo wallet para:', nombre);
                 if (typeof verWalletTienda === 'function') {
                     verWalletTienda(parseInt(tiendaId), nombre);
                 }
@@ -9954,10 +10230,15 @@ function configurarEventListenersTiendas() {
                 
             case 'toggle':
                 const nuevoEstado = button.getAttribute('data-estado') === 'true';
-                console.log('🔄 Cambiando estado a:', nuevoEstado);
+                console.log(' Cambiando estado a:', nuevoEstado);
                 if (typeof cambiarEstadoTienda === 'function') {
                     cambiarEstadoTienda(parseInt(tiendaId), nuevoEstado);
                 }
+                break;
+
+            case 'reset-pass':
+                const nombreTienda = button.getAttribute('data-nombre');
+                abrirResetPasswordTienda(parseInt(tiendaId), nombreTienda);
                 break;
         }
     });
@@ -9967,7 +10248,7 @@ function configurarEventListenersTiendas() {
 async function cambiarEstadoTienda(tiendaId, nuevoEstado) {
     const accion = nuevoEstado ? 'activar' : 'desactivar';
     
-    if (!confirm(`¿Está seguro de ${accion} esta tienda?`)) {
+    if (!confirm(`Est seguro de ${accion} esta tienda?`)) {
         return;
     }
 
@@ -10004,7 +10285,88 @@ async function cambiarEstadoTienda(tiendaId, nuevoEstado) {
     }
 }
 
-// Ver wallet de tienda (placeholder para implementar después)
+// Ver wallet de tienda (placeholder para implementar despus)
 function verWalletTienda(tiendaId, nombreTienda) {
-    alert(`Funcionalidad de wallet para "${nombreTienda}" será implementada en la siguiente fase.`);
+    alert(`Funcionalidad de wallet para "${nombreTienda}" ser implementada en la siguiente fase.`);
 }
+
+let tiendaResetPasswordId = null;
+
+function abrirResetPasswordTienda(tiendaId, nombreTienda) {
+    const modal = document.getElementById('modalResetPasswordTienda');
+    const nombreEl = document.getElementById('resetPasswordTiendaNombre');
+    const input = document.getElementById('resetPasswordTemporal');
+    const msg = document.getElementById('resetPasswordMsg');
+
+    tiendaResetPasswordId = tiendaId;
+    if (nombreEl) nombreEl.textContent = nombreTienda || 'Tienda';
+    if (input) input.value = '';
+    if (msg) msg.style.display = 'none';
+    if (modal) modal.style.display = 'block';
+}
+
+function cerrarResetPasswordTienda() {
+    const modal = document.getElementById('modalResetPasswordTienda');
+    if (modal) modal.style.display = 'none';
+    tiendaResetPasswordId = null;
+}
+
+async function confirmarResetPasswordTienda() {
+    const input = document.getElementById('resetPasswordTemporal');
+    const msg = document.getElementById('resetPasswordMsg');
+    const passwordTemporal = input?.value?.trim();
+
+    if (!passwordTemporal || passwordTemporal.length < 6) {
+        if (msg) {
+            msg.textContent = 'La contrasena temporal debe tener al menos 6 caracteres';
+            msg.style.display = 'block';
+            msg.style.color = '#dc2626';
+        }
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/tiendas/${tiendaResetPasswordId}/reset-password`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({ password_temporal: passwordTemporal })
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+            if (msg) {
+                msg.textContent = 'Contrasena temporal asignada';
+                msg.style.display = 'block';
+                msg.style.color = '#16a34a';
+            }
+            setTimeout(() => cerrarResetPasswordTienda(), 800);
+        } else if (msg) {
+            msg.textContent = data.error || 'No se pudo asignar la contrasena';
+            msg.style.display = 'block';
+            msg.style.color = '#dc2626';
+        }
+    } catch (error) {
+        if (msg) {
+            msg.textContent = 'Error de conexion';
+            msg.style.display = 'block';
+            msg.style.color = '#dc2626';
+        }
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+

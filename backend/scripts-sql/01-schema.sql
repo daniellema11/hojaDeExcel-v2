@@ -32,6 +32,7 @@ CREATE TABLE usuariosBodega (
     id_Ciudad INTEGER REFERENCES ciudades_flete(id_Ciudad) ON DELETE CASCADE, -- NULL para admin
     es_admin BOOLEAN DEFAULT false,
     activo BOOLEAN DEFAULT true,
+    password_temporal BOOLEAN DEFAULT false,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ultimo_login TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -46,6 +47,7 @@ CREATE TABLE usuario_tienda (
     nombre_comercial VARCHAR(200) NOT NULL,
     correo VARCHAR(100) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL, -- Basado en cedula_nit
+    password_temporal BOOLEAN DEFAULT false,
     comision_porcentaje DECIMAL(5,2) DEFAULT 0,
     comision_fija DECIMAL(10,2) DEFAULT 0,
     descuento_porcentaje DECIMAL(5,2) DEFAULT 0,
@@ -69,7 +71,7 @@ CREATE TABLE pedidos (
     recaudo DECIMAL(12,2) DEFAULT 0,
     valor_domicilio DECIMAL(10,2) DEFAULT 0, -- Se llenará automáticamente desde ciudades_flete
     total_pagar DECIMAL(12,2) DEFAULT 0,
-    estado VARCHAR(50) DEFAULT 'gestionada' CHECK (estado IN ('gestionada', 'pendiente', 'en_ruta', 'entregada', 'aplazada', 'devuelta', 'reparto', 'novedad', 'cobro-domi', 'pagado', 'solucionado')),
+    estado VARCHAR(50) DEFAULT 'gestionada' CHECK (estado IN ('gestionada', 'pendiente', 'en_ruta', 'entregada', 'aplazada', 'devuelta', 'reparto', 'novedad', 'pagado', 'solucionado')),
     programacion DATE,
     color_tag VARCHAR(20) DEFAULT 'ninguno',
     observaciones TEXT,
@@ -211,7 +213,7 @@ COMMENT ON TABLE historial_estados IS 'Historial de cambios de estado de pedidos
 
 COMMENT ON COLUMN pedidos.valor_domicilio IS 'Se llena automáticamente desde ciudades_flete';
 COMMENT ON COLUMN pedidos.color_tag IS 'Color de categorización: rojo, amarillo, verde, azul, morado, ninguno';
-COMMENT ON COLUMN pedidos.estado IS 'Estado del pedido: gestionada, pendiente, en_ruta, entregada, aplazada, devuelta, reparto, novedad, cobro-domi, pagado, solucionado';
+COMMENT ON COLUMN pedidos.estado IS 'Estado del pedido: gestionada, pendiente, en_ruta, entregada, aplazada, devuelta, reparto, novedad, pagado, solucionado';
 COMMENT ON COLUMN usuariosBodega.es_admin IS 'true=admin (acceso total), false=usuario bodega (solo su ciudad)';
 
 -- 🎯 VISTA PARA CONSULTAS COMPLEJAS

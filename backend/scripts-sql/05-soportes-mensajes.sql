@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS soportes_retiro (
 CREATE TABLE IF NOT EXISTS mensajes_admin (
     id SERIAL PRIMARY KEY,
     titulo VARCHAR(200),
-    mensaje TEXT NOT NULL,
+    mensaje TEXT,
+    imagen_url TEXT,
     tipo VARCHAR(20) DEFAULT 'info' CHECK (tipo IN ('info', 'warning', 'success', 'error')),
     activo BOOLEAN DEFAULT true,
     fecha_inicio DATE DEFAULT CURRENT_DATE,

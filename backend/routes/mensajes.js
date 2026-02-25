@@ -86,23 +86,26 @@ router.post('/', verificarToken, async (req, res) => {
             return res.status(403).json({ error: 'No autorizado' });
         }
         
-        const { titulo, mensaje, tipo, fecha_inicio, fecha_fin } = req.body;
+        const { titulo, mensaje, tipo, fecha_inicio, fecha_fin, imagen_url } = req.body;
+        const mensajeLimpio = (mensaje || '').trim();
+        const imagenUrlLimpia = (imagen_url || '').trim();
         
-        if (!mensaje) {
-            return res.status(400).json({ error: 'El mensaje es requerido' });
+        if (!mensajeLimpio && !imagenUrlLimpia) {
+            return res.status(400).json({ error: 'Debes enviar un mensaje o una imagen' });
         }
         
         const result = await pool.query(`
-            INSERT INTO mensajes_admin (titulo, mensaje, tipo, fecha_inicio, fecha_fin, creado_por)
-            VALUES ($1, $2, $3, $4, $5, $6)
+            INSERT INTO mensajes_admin (titulo, mensaje, tipo, fecha_inicio, fecha_fin, creado_por, imagen_url)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING *
         `, [
             titulo || null,
-            mensaje,
+            mensajeLimpio || null,
             tipo || 'info',
             fecha_inicio || null,
             fecha_fin || null,
-            req.usuario.nombre || req.usuario.email || 'Admin'
+            req.usuario.nombre || req.usuario.email || 'Admin',
+            imagenUrlLimpia || null
         ]);
         
         res.status(201).json(result.rows[0]);
@@ -120,7 +123,7 @@ router.put('/:id', verificarToken, async (req, res) => {
         }
         
         const { id } = req.params;
-        const { titulo, mensaje, tipo, activo, fecha_inicio, fecha_fin } = req.body;
+        const { titulo, mensaje, tipo, activo, fecha_inicio, fecha_fin, imagen_url } = req.body;
         
         const result = await pool.query(`
             UPDATE mensajes_admin 
@@ -130,10 +133,11 @@ router.put('/:id', verificarToken, async (req, res) => {
                 activo = COALESCE($4, activo),
                 fecha_inicio = $5,
                 fecha_fin = $6,
+                imagen_url = COALESCE($7, imagen_url),
                 fecha_modificacion = CURRENT_TIMESTAMP
-            WHERE id = $7
+            WHERE id = $8
             RETURNING *
-        `, [titulo, mensaje, tipo, activo, fecha_inicio, fecha_fin, id]);
+        `, [titulo, mensaje, tipo, activo, fecha_inicio, fecha_fin, imagen_url, id]);
         
         if (result.rows.length === 0) {
             return res.status(404).json({ error: 'Mensaje no encontrado' });

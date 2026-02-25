@@ -152,7 +152,6 @@ router.get('/dashboard/stats', async (req, res) => {
         (SELECT COUNT(*) FROM pedidos WHERE LOWER(estado) = 'aplazada') as est_aplazada,
         (SELECT COUNT(*) FROM pedidos WHERE LOWER(estado) = 'devuelta') as est_devuelta,
         (SELECT COUNT(*) FROM pedidos WHERE LOWER(estado) = 'pagado') as est_pagado,
-        (SELECT COUNT(*) FROM pedidos WHERE LOWER(estado) = 'cobro-domi') as est_cobro_domi,
         (SELECT COUNT(*) FROM pedidos WHERE LOWER(estado) = 'solucionado') as est_solucionado,
         (SELECT COUNT(*) FROM pedidos) as total_pedidos,
         
@@ -270,7 +269,6 @@ router.get('/dashboard/stats', async (req, res) => {
         devolucion: parseInt(stats.devolucion || 0),
         cancelado: parseInt(stats.cancelados || 0),
         pagado: parseInt(stats.est_pagado || 0),
-        'cobro-domi': parseInt(stats.est_cobro_domi || 0),
         solucionado: parseInt(stats.est_solucionado || 0),
         total: parseInt(stats.total_pedidos || 0)
       },
@@ -301,7 +299,7 @@ router.get('/dashboard/grafica-mensual', async (req, res) => {
     
     // Organizar los datos por mes
     const meses = {};
-    const estados = ['gestionada', 'reparto', 'entregada', 'novedad', 'aplazada', 'devuelta', 'devolucion', 'cancelado', 'pagado', 'cobro-domi', 'solucionado'];
+    const estados = ['gestionada', 'reparto', 'entregada', 'novedad', 'aplazada', 'devuelta', 'devolucion', 'cancelado', 'pagado', 'solucionado'];
     
     result.rows.forEach(row => {
       if (!meses[row.mes]) {
