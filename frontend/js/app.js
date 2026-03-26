@@ -67,6 +67,7 @@ class PedidosManager {
         this.imagenMensajeBase64 = null;
         this.imagenMensajeNombre = null;
         this.imagenMensajeCargando = false;
+        this.mensajeros = [];
         
         // Limpiar datos previos para empezar limpio
         this.limpiarDatosLocales();
@@ -134,6 +135,11 @@ class PedidosManager {
         
         await this.cargarCiudades();
         this.actualizarOpcionesCiudades();
+        
+        // Cargar mensajeros para filtros y asignación
+        await this.cargarMensajerosParaFiltro();
+        this.configurarEventosAsignacionMensajero();
+        
         this.configurarEventosPestanas();
         this.configurarEventos();
         this.configurarEventosConfiguracion();
@@ -278,8 +284,12 @@ class PedidosManager {
         tabsNav.innerHTML = '';
 
         // Verificar si es admin para marcar Dashboard como activo
-        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
-        const esAdmin = usuario.es_admin || usuario.esAdmin;
+        const sesion = this.sesionActual || JSON.parse(localStorage.getItem('sesionActual') || '{}');
+        const usuario = sesion.usuario || JSON.parse(localStorage.getItem('usuario') || '{}');
+        const esAdmin = !!(
+            sesion.esAdmin || sesion.es_admin ||
+            usuario.esAdmin || usuario.es_admin
+        );
 
         // Agregar pestana de Dashboard solo para admin
         if (esAdmin) {
@@ -814,7 +824,9 @@ this.ocultarPestaasOtrasCiudades();
             if (!tbody) return;
 
             if (!pedidos || pedidos.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="12" style="padding: 15px; text-align: center;">No hay pedidos para liquidar</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="13" style="padding: 15px; text-align: center;">No hay pedidos para liquidar</td></tr>';
+                const cardsCont = document.getElementById('cardsLiquidacionMobile');
+                if (cardsCont) cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-inbox"></i><p>No hay pedidos para liquidar</p></div>';
                 return;
             }
 
@@ -832,19 +844,65 @@ this.ocultarPestaasOtrasCiudades();
                 <tr>
                     <td><input type="checkbox" class="liq-select" data-id="${p.id}" ${this.liquidacionSeleccionados.has(p.id) ? 'checked' : ''}></td>
                     <td><strong>${p.guia || p.id}</strong></td>
-                    <td>${p.cliente || ''}</td>
+                    <td class="hide-mobile-sm">${p.cliente || ''}</td>
+                    <td class="hide-mobile">${p.mensajero_nombre ? `<span style="color: #8b5cf6;"><i class="fas fa-motorcycle"></i> ${p.mensajero_nombre}</span>` : '<span style="color: #94a3b8;">-</span>'}</td>
                     <td>${p.celular || ''}</td>
-                    <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.producto || ''}">${p.producto || ''}</td>
+                    <td class="col-producto" title="${p.producto || ''}">${p.producto || ''}</td>
                     <td class="text-right">${formatMoney(recaudo)}</td>
-                    <td class="text-right">${formatMoney(valorTienda)}</td>
-                    <td class="text-right">${formatMoney(costoBodega)}</td>
-                    <td class="text-right">${formatMoney(dropshippingTotal)}</td>
-                    <td class="text-right">${formatMoney(gananciaTienda)}</td>
-                    <td class="text-right">${formatMoney(pagarBodega)}</td>
-                    <td class="text-right">${formatMoney(gananciaPlataforma)}</td>
+                    <td class="text-right hide-mobile">${formatMoney(valorTienda)}</td>
+                    <td class="text-right hide-mobile">${formatMoney(costoBodega)}</td>
+                    <td class="text-right hide-mobile">${formatMoney(dropshippingTotal)}</td>
+                    <td class="text-right hide-mobile">${formatMoney(gananciaTienda)}</td>
+                    <td class="text-right hide-mobile">${formatMoney(pagarBodega)}</td>
+                    <td class="text-right hide-mobile">${formatMoney(gananciaPlataforma)}</td>
                 </tr>
             `;
             }).join('');
+
+            // Renderizar cards para móvil
+            const cardsCont = document.getElementById('cardsLiquidacionMobile');
+            if (cardsCont) {
+                cardsCont.innerHTML = pedidos.map(p => {
+                    const recaudo = parseFloat(p.recaudo) || 0;
+                    const valorTienda = parseFloat(p.valor_tienda_config) || 0;
+                    const costoBodega = parseFloat(p.costo_bodega) || 0;
+                    const dropshippingTotal = parseFloat(p.dropshipping_total) || 0;
+                    const pagarBodega = recaudo - costoBodega;
+                    const gananciaTienda = recaudo - valorTienda - dropshippingTotal;
+                    return `
+                    <div class="card-modal-item card-green">
+                        <div class="card-modal-checkbox">
+                            <input type="checkbox" class="liq-select-card" data-id="${p.id}" ${this.liquidacionSeleccionados.has(p.id) ? 'checked' : ''}>
+                            <span class="card-modal-title">${p.guia || p.id}</span>
+                        </div>
+                        <div class="card-modal-body">
+                            <div class="card-modal-row"><span class="label">Cliente:</span><span class="value">${p.cliente || '-'}</span></div>
+                            <div class="card-modal-row"><span class="label">Celular:</span><span class="value">${p.celular || '-'}</span></div>
+                            <div class="card-modal-row"><span class="label">Producto:</span><span class="value">${p.producto || '-'}</span></div>
+                            <div class="card-modal-row"><span class="label">Recaudo:</span><span class="value money">${formatMoney(recaudo)}</span></div>
+                            <div class="card-modal-row"><span class="label">Gan. Tienda:</span><span class="value money">${formatMoney(gananciaTienda)}</span></div>
+                            <div class="card-modal-row"><span class="label">Pagar Bodega:</span><span class="value money">${formatMoney(pagarBodega)}</span></div>
+                        </div>
+                    </div>
+                `;
+                }).join('');
+
+                // Listeners para cards
+                cardsCont.querySelectorAll('.liq-select-card').forEach(cb => {
+                    cb.addEventListener('change', (e) => {
+                        const id = e.target.dataset.id;
+                        if (e.target.checked) {
+                            this.liquidacionSeleccionados.add(id);
+                        } else {
+                            this.liquidacionSeleccionados.delete(id);
+                        }
+                        // Sincronizar con checkbox de tabla
+                        const tableCheck = tbody.querySelector(`.liq-select[data-id="${id}"]`);
+                        if (tableCheck) tableCheck.checked = e.target.checked;
+                        this.actualizarResumenLiquidacion();
+                    });
+                });
+            }
 
             // Listener de seleccin
             tbody.querySelectorAll('.liq-select').forEach(cb => {
@@ -855,6 +913,9 @@ this.ocultarPestaasOtrasCiudades();
                     } else {
                         this.liquidacionSeleccionados.delete(id);
                     }
+                    // Sincronizar con card
+                    const cardCheck = document.querySelector(`.liq-select-card[data-id="${id}"]`);
+                    if (cardCheck) cardCheck.checked = e.target.checked;
                     this.actualizarResumenLiquidacion();
                 });
             });
@@ -862,7 +923,7 @@ this.ocultarPestaasOtrasCiudades();
             console.error(' Error cargando liquidacin:', error);
             const tbody = document.getElementById('liquidacionTabla');
             if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="12" style="padding: 10px; text-align: center;">Error cargando datos</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="13" style="padding: 10px; text-align: center;">Error cargando datos</td></tr>';
             }
         }
     }
@@ -2658,6 +2719,8 @@ this.ocultarPestaasOtrasCiudades();
 
         if (!liquidaciones || liquidaciones.length === 0) {
             tbody.innerHTML = '<tr><td colspan="12" class="pagos-empty"><i class="fas fa-inbox" style="font-size: 2rem; display: block; margin-bottom: 10px; opacity: 0.5;"></i>No hay liquidaciones</td></tr>';
+            const cardsCont = document.getElementById('cardsPagosMobile');
+            if (cardsCont) cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-inbox"></i><p>No hay liquidaciones</p></div>';
             return;
         }
 
@@ -2672,15 +2735,15 @@ this.ocultarPestaasOtrasCiudades();
                 <tr>
                     <td class="codigo-cell">${codigo}</td>
                     <td class="bodega-cell">${l.bodega_nombre || 'Sin bodega'}</td>
-                    <td class="fecha-cell">${formatDate(l.fecha_creacion)}</td>
-                    <td class="guias-cell">${l.total_pedidos || 0}</td>
+                    <td class="fecha-cell hide-mobile-sm">${formatDate(l.fecha_creacion)}</td>
+                    <td class="guias-cell hide-mobile">${l.total_pedidos || 0}</td>
                     <td class="monto-cell">${formatMoney(l.total_recaudo)}</td>
-                    <td class="monto-cell">${formatMoney(l.total_valor_bodega)}</td>
-                    <td class="monto-cell">${formatMoney(l.total_valor_tienda)}</td>
-                    <td class="monto-cell">${formatMoney(l.total_dropshipping)}</td>
-                    <td class="monto-cell ${gananciaClass}">${formatMoney(l.total_ganancia)}</td>
+                    <td class="monto-cell hide-mobile">${formatMoney(l.total_valor_bodega)}</td>
+                    <td class="monto-cell hide-mobile">${formatMoney(l.total_valor_tienda)}</td>
+                    <td class="monto-cell hide-mobile">${formatMoney(l.total_dropshipping)}</td>
+                    <td class="monto-cell hide-mobile ${gananciaClass}">${formatMoney(l.total_ganancia)}</td>
                     <td style="text-align: center;">${badgeEstado(l.estado)}</td>
-                    <td style="text-align: center;">${l.tiene_soporte ? `<a href="#" class="soporte-link" data-soporte-id="${l.id}" title="Ver soporte"><i class="fas fa-image"></i></a>` : '<span style="color: #cbd5e1;">-</span>'}</td>
+                    <td class="hide-mobile-sm" style="text-align: center;">${l.tiene_soporte ? `<a href="#" class="soporte-link" data-soporte-id="${l.id}" title="Ver soporte"><i class="fas fa-image"></i></a>` : '<span style="color: #cbd5e1;">-</span>'}</td>
                     <td style="text-align: center;">
                         ${pendiente ? `
                             <div style="display: flex; gap: 4px; justify-content: center;">
@@ -2724,6 +2787,65 @@ this.ocultarPestaasOtrasCiudades();
                 await this.eliminarLiquidacion(id);
             });
         });
+
+        // Renderizar cards para móvil
+        const cardsCont = document.getElementById('cardsPagosMobile');
+        if (cardsCont) {
+            cardsCont.innerHTML = liquidaciones.map(l => {
+                const estado = (l.estado || '').toLowerCase();
+                const pendiente = estado === 'pendiente';
+                const rechazado = estado === 'rechazada';
+                const codigo = l.codigo || `#${l.id}`;
+                const badgeClass = estado === 'aprobada' ? 'aprobada' : (estado === 'rechazada' ? 'rechazada' : 'pendiente');
+                const cardColor = estado === 'aprobada' ? 'card-green' : (estado === 'rechazada' ? 'card-red' : 'card-orange');
+                return `
+                <div class="card-modal-item ${cardColor}">
+                    <div class="card-modal-header">
+                        <span class="card-modal-title">${codigo}</span>
+                        <span class="card-modal-badge ${badgeClass}">${estado.charAt(0).toUpperCase() + estado.slice(1)}</span>
+                    </div>
+                    <div class="card-modal-body">
+                        <div class="card-modal-row"><span class="label">Bodega:</span><span class="value">${l.bodega_nombre || 'Sin bodega'}</span></div>
+                        <div class="card-modal-row"><span class="label">Guías:</span><span class="value">${l.total_pedidos || 0}</span></div>
+                        <div class="card-modal-row"><span class="label">Recaudo:</span><span class="value money">${formatMoney(l.total_recaudo)}</span></div>
+                        <div class="card-modal-row"><span class="label">Ganancia:</span><span class="value money">${formatMoney(l.total_ganancia)}</span></div>
+                        <div class="card-modal-row"><span class="label">Fecha:</span><span class="value">${formatDate(l.fecha_creacion)}</span></div>
+                    </div>
+                    ${pendiente ? `
+                    <div class="card-modal-actions">
+                        <button class="btn-approve" data-approve-card="${l.id}"><i class="fas fa-check"></i> Aprobar</button>
+                        <button class="btn-reject" data-reject-card="${l.id}"><i class="fas fa-times"></i> Rechazar</button>
+                    </div>
+                    ` : ''}
+                    ${rechazado ? `
+                    <div class="card-modal-actions">
+                        <button class="btn-delete" data-delete-card="${l.id}"><i class="fas fa-trash"></i> Eliminar</button>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            }).join('');
+
+            // Listeners para cards de pagos
+            cardsCont.querySelectorAll('button[data-approve-card]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-approve-card');
+                    await this.aprobarLiquidacionPago(id);
+                });
+            });
+            cardsCont.querySelectorAll('button[data-reject-card]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-reject-card');
+                    await this.rechazarLiquidacionPago(id);
+                });
+            });
+            cardsCont.querySelectorAll('button[data-delete-card]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-delete-card');
+                    await this.eliminarLiquidacion(id);
+                });
+            });
+        }
     }
 
     async aprobarLiquidacionPago(liquidacionId) {
@@ -2789,12 +2911,14 @@ this.ocultarPestaasOtrasCiudades();
             const tiendas = data.tiendas || [];
 
             const tbody = document.getElementById('walletTabla');
+            const cardsCont = document.getElementById('cardsWalletTiendasMobile');
             if (!tbody) return;
 
             const formatMoney = (v) => `$${(parseFloat(v) || 0).toLocaleString('es-CO')}`;
 
             if (tiendas.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="4" style="padding: 15px; text-align: center;">No hay tiendas</td></tr>';
+                if (cardsCont) cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-store"></i><p>No hay tiendas</p></div>';
                 return;
             }
 
@@ -2829,13 +2953,63 @@ this.ocultarPestaasOtrasCiudades();
                     this.abrirModalAjustarWallet(id, nombre, saldo, 'salida');
                 });
             });
+
+            // Renderizar cards para móvil
+            if (cardsCont) {
+                const self = this;
+                cardsCont.innerHTML = tiendas.map(t => {
+                    const saldo = parseFloat(t.saldo_actual) || 0;
+                    const saldoClass = saldo >= 0 ? 'success' : 'danger';
+                    return `
+                        <div class="card-modal-item card-modal-purple">
+                            <div class="card-modal-header">
+                                <span class="card-modal-title"><i class="fas fa-store"></i> ${t.nombre_comercial}</span>
+                                <span class="card-modal-badge ${saldoClass}">${formatMoney(saldo)}</span>
+                            </div>
+                            <div class="card-modal-body">
+                                <div class="card-modal-row">
+                                    <span class="card-modal-label">Correo:</span>
+                                    <span class="card-modal-value">${t.correo || '-'}</span>
+                                </div>
+                            </div>
+                            <div class="card-modal-actions">
+                                <button class="btn btn-sm btn-success" data-wallet-card-add="${t.id}" data-nombre="${t.nombre_comercial}" data-saldo="${t.saldo_actual}">
+                                    <i class="fas fa-plus"></i> Ingreso
+                                </button>
+                                <button class="btn btn-sm btn-danger" data-wallet-card-sub="${t.id}" data-nombre="${t.nombre_comercial}" data-saldo="${t.saldo_actual}">
+                                    <i class="fas fa-minus"></i> Salida
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                cardsCont.querySelectorAll('[data-wallet-card-add]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.walletCardAdd;
+                        const nombre = btn.dataset.nombre;
+                        const saldo = parseFloat(btn.dataset.saldo) || 0;
+                        self.abrirModalAjustarWallet(id, nombre, saldo, 'ingreso');
+                    });
+                });
+                cardsCont.querySelectorAll('[data-wallet-card-sub]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.walletCardSub;
+                        const nombre = btn.dataset.nombre;
+                        const saldo = parseFloat(btn.dataset.saldo) || 0;
+                        self.abrirModalAjustarWallet(id, nombre, saldo, 'salida');
+                    });
+                });
+            }
             
             // Cargar historial de ajustes
             await this.cargarHistorialAjustes();
         } catch (error) {
             console.error(' Error cargando saldos:', error);
             const tbody = document.getElementById('walletTabla');
+            const cardsCont = document.getElementById('cardsWalletTiendasMobile');
             if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="padding: 15px; text-align: center;">Error cargando saldos</td></tr>';
+            if (cardsCont) cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-exclamation-triangle"></i><p>Error cargando saldos</p></div>';
         }
     }
 
@@ -2965,12 +3139,14 @@ this.ocultarPestaasOtrasCiudades();
             }));
             
             const tbody = document.getElementById('historialAjustesTabla');
+            const cardsCont = document.getElementById('cardsHistorialAjustesMobile');
             if (!tbody) return;
             
             const formatMoney = (v) => `$${(parseFloat(v) || 0).toLocaleString('es-CO')}`;
             
             if (ajustes.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="color: #6b7280;">Sin ajustes manuales registrados</td></tr>';
+                if (cardsCont) cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-history"></i><p>Sin ajustes manuales registrados</p></div>';
                 return;
             }
             
@@ -2990,6 +3166,44 @@ this.ocultarPestaasOtrasCiudades();
                     </tr>
                 `;
             }).join('');
+
+            // Renderizar cards para móvil
+            if (cardsCont) {
+                cardsCont.innerHTML = ajustes.map(a => {
+                    const fecha = new Date(a.fecha);
+                    const fechaStr = fecha.toLocaleDateString('es-CO') + ' ' + fecha.toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit'});
+                    const tipoClass = a.tipo === 'ingreso' ? 'success' : 'danger';
+                    const colorClass = a.tipo === 'ingreso' ? 'card-modal-green' : 'card-modal-red';
+                    return `
+                        <div class="card-modal-item ${colorClass}">
+                            <div class="card-modal-header">
+                                <span class="card-modal-title"><i class="fas fa-${a.tipo === 'ingreso' ? 'arrow-up' : 'arrow-down'}"></i> ${a.tipo.toUpperCase()}</span>
+                                <span class="card-modal-badge ${tipoClass}">${formatMoney(a.monto)}</span>
+                            </div>
+                            <div class="card-modal-body">
+                                <div class="card-modal-row">
+                                    <span class="card-modal-label">Fecha:</span>
+                                    <span class="card-modal-value">${fechaStr}</span>
+                                </div>
+                                <div class="card-modal-row">
+                                    <span class="card-modal-label">Tienda:</span>
+                                    <span class="card-modal-value">${a.nombre_tienda || 'N/A'}</span>
+                                </div>
+                                <div class="card-modal-row">
+                                    <span class="card-modal-label">Motivo:</span>
+                                    <span class="card-modal-value">${a.motivo || '-'}</span>
+                                </div>
+                                ${a.descripcion ? `
+                                <div class="card-modal-row">
+                                    <span class="card-modal-label">Descripción:</span>
+                                    <span class="card-modal-value">${a.descripcion}</span>
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
         } catch (error) {
             console.error(' Error cargando historial de ajustes:', error);
         }
@@ -3013,6 +3227,7 @@ this.ocultarPestaasOtrasCiudades();
 
             const saldoEl = document.getElementById('adminWalletSaldo');
             const tbody = document.getElementById('adminWalletTabla');
+            const cardsCont = document.getElementById('cardsWalletAdminMobile');
             const formatMoney = (v) => `$${(parseFloat(v) || 0).toLocaleString('es-CO')}`;
 
             if (saldoEl) saldoEl.textContent = formatMoney(data.saldo || 0);
@@ -3036,10 +3251,45 @@ this.ocultarPestaasOtrasCiudades();
                     `).join('');
                 }
             }
+
+            // Renderizar cards para móvil
+            if (cardsCont) {
+                if (movimientos.length === 0) {
+                    cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-wallet"></i><p>Sin movimientos</p></div>';
+                } else {
+                    cardsCont.innerHTML = movimientos.map(m => {
+                        const tipoClass = (m.tipo || '').toLowerCase() === 'ingreso' ? 'success' : 'danger';
+                        return `
+                            <div class="card-modal-item card-modal-green">
+                                <div class="card-modal-header">
+                                    <span class="card-modal-title"><i class="fas fa-exchange-alt"></i> ${(m.tipo || '').toUpperCase()}</span>
+                                    <span class="card-modal-badge ${tipoClass}">${formatMoney(m.monto)}</span>
+                                </div>
+                                <div class="card-modal-body">
+                                    <div class="card-modal-row">
+                                        <span class="card-modal-label">Fecha:</span>
+                                        <span class="card-modal-value">${this.formatearFechaColombia(m.fecha)}</span>
+                                    </div>
+                                    <div class="card-modal-row">
+                                        <span class="card-modal-label">Motivo:</span>
+                                        <span class="card-modal-value">${m.motivo || '-'}</span>
+                                    </div>
+                                    <div class="card-modal-row">
+                                        <span class="card-modal-label">Saldo Nuevo:</span>
+                                        <span class="card-modal-value">${formatMoney(m.saldo_nuevo)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
         } catch (error) {
             console.error(' Error cargando wallet admin:', error);
             const tbody = document.getElementById('adminWalletTabla');
+            const cardsCont = document.getElementById('cardsWalletAdminMobile');
             if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center">Error cargando wallet admin</td></tr>';
+            if (cardsCont) cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-exclamation-triangle"></i><p>Error cargando wallet admin</p></div>';
         }
     }
     
@@ -3448,7 +3698,10 @@ this.ocultarPestaasOtrasCiudades();
                         valorDomicilio: pedido.valor_domicilio || 0,
                         totalPagar: pedido.total_pagar || 0,
                         colorTag: null,
-                        usuario_id: pedido.usuario_id
+                        usuario_id: pedido.usuario_id,
+                        // Campos de mensajero para mostrar en la tabla
+                        mensajero_id: pedido.mensajero_id || null,
+                        mensajero_nombre: pedido.mensajero_nombre || null
                     });
                 });
                 
@@ -4117,6 +4370,7 @@ this.ocultarPestaasOtrasCiudades();
         e.preventDefault();
         
         const formData = new FormData(e.target);
+        const mensajeroId = formData.get('mensajero_id');
         const pedido = {
             fechaHoraSubida: formData.get('fechaHoraSubida'),
             fechaReparto: formData.get('fechaReparto') || '',
@@ -4131,6 +4385,7 @@ this.ocultarPestaasOtrasCiudades();
             totalPagar: parseFloat(formData.get('totalPagar')) || 0,
             estado: formData.get('estado'),
             programacion: formData.get('programacion') || '',
+            mensajero_id: mensajeroId ? parseInt(mensajeroId) : null,
             colorTag: this.pedidoEditando ? (this.buscarPedidoPorId(this.pedidoEditando)?.colorTag || 'ninguno') : 'ninguno',
             fechaEntrega: formData.get('fechaEntrega') || '',
             novedades: [
@@ -4517,6 +4772,19 @@ this.ocultarPestaasOtrasCiudades();
         llenarCampo('totalPagar', pedido.totalPagar || 0);
         llenarCampo('estado', pedido.estado);
         llenarCampo('programacion', pedido.programacion);
+
+        // Cargar y mostrar select de mensajeros (solo para admin)
+        if (this.sesionActual && this.sesionActual.esAdmin) {
+            const mensajeroFormGroup = document.getElementById('mensajeroFormGroup');
+            const mensajeroSelect = document.getElementById('mensajeroSelect');
+            
+            if (mensajeroFormGroup && mensajeroSelect) {
+                mensajeroFormGroup.style.display = 'block';
+                
+                // Cargar mensajeros si no están cargados
+                this.cargarMensajerosParaFormulario(pedido.mensajero_id, pedido.ciudad);
+            }
+        }
 
         // Llenar novedades (preferir las de BD si existen)
         const novedadesParaMostrar = (Array.isArray(pedido.novedades_bd) && pedido.novedades_bd.length > 0)
@@ -4964,6 +5232,15 @@ this.ocultarPestaasOtrasCiudades();
                         ${pedido.fechaReparto ? `<small style="color: #666;">Reparto: ${this.formatearFecha(pedido.fechaReparto)}</small>` : ''}
                     </td>
                     <td>
+                        ${pedido.mensajero_nombre ? 
+                            `<div style="display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-motorcycle" style="color: #8b5cf6;"></i>
+                                <span style="font-weight: 500; color: #374151;">${pedido.mensajero_nombre}</span>
+                            </div>` : 
+                            '<small style="color: #999;"><i class="fas fa-user-slash"></i> Sin asignar</small>'
+                        }
+                    </td>
+                    <td>
                         <div>Recaudo: <strong>$${this.formatearNumero(pedido.recaudo || 0)}</strong></div>
                         <div>Domicilio: <span style="color: #dc3545;">$${this.formatearNumero(pedido.valorDomicilio || 0)}</span></div>
                         <div style="border-top: 1px solid #eee; padding-top: 2px; margin-top: 2px;">
@@ -5015,12 +5292,12 @@ this.ocultarPestaasOtrasCiudades();
                         }
                     </td>
                     <td>
-                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                            <button class="btn-accion btn-detalle" data-pedido-id="${pedido.id}" data-action="detalle">
+                        <div style="display: inline-flex; gap: 8px; justify-content: center; align-items: center;">
+                            <button data-pedido-id="${pedido.id}" data-action="detalle" title="Ver detalles" style="width: 38px; height: 38px; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4); transition: all 0.2s ease;">
                                 <i class="fas fa-eye"></i>
                             </button>
                             ${(this.sesionActual && this.sesionActual.esAdmin) ? 
-                                `<button class="btn-accion btn-editar" data-pedido-id="${pedido.id}" data-action="editar">
+                                `<button data-pedido-id="${pedido.id}" data-action="editar" title="Editar pedido" style="width: 38px; height: 38px; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f59e0b, #f97316); color: white; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); transition: all 0.2s ease;">
                                     <i class="fas fa-edit"></i>
                                 </button>` : ''
                             }
@@ -5030,11 +5307,118 @@ this.ocultarPestaasOtrasCiudades();
             `;
         }).join('');
         
+        // Renderizar cards móviles
+        const cardsContainer = document.getElementById('cardsPedidosMobile');
+        if (cardsContainer) {
+            if (todosLosPedidos.length === 0) {
+                cardsContainer.innerHTML = `
+                    <div class="card-mobile-empty">
+                        <i class="fas fa-inbox"></i>
+                        <p>No hay pedidos para mostrar</p>
+                    </div>
+                `;
+            } else {
+                cardsContainer.innerHTML = pedidosPagina.map(pedido => {
+                    const recaudo = parseFloat(pedido.recaudo || 0);
+                    const domicilio = parseFloat(pedido.valorDomicilio || 0);
+                    const totalPagar = parseFloat(pedido.totalPagar || 0);
+                    const ciudadFormateada = pedido.ciudad ? pedido.ciudad.charAt(0).toUpperCase() + pedido.ciudad.slice(1) : 'N/A';
+                    
+                    return `
+                    <div class="pedido-card-mobile estado-${pedido.estado}">
+                        <div class="card-mobile-header">
+                            <div class="card-mobile-guia">
+                                <strong>#${pedido.id}</strong>
+                                ${pedido.guia ? `<small>Guía: ${pedido.guia}</small>` : '<small>Sin guía</small>'}
+                            </div>
+                            <span class="estado-badge estado-${pedido.estado}">${this.obtenerTextoEstado(pedido.estado)}</span>
+                        </div>
+                        <div class="card-mobile-body">
+                            <div class="card-mobile-row">
+                                <i class="fas fa-user"></i>
+                                <span><strong>${pedido.cliente || 'N/A'}</strong></span>
+                            </div>
+                            <div class="card-mobile-row">
+                                <i class="fas fa-phone"></i>
+                                <span>${pedido.celular || 'Sin teléfono'}</span>
+                            </div>
+                            <div class="card-mobile-row">
+                                <i class="fas fa-store"></i>
+                                <span>${pedido.tiendaNombre || pedido.tienda_nombre || 'Sin tienda'}</span>
+                            </div>
+                            <div class="card-mobile-row">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span>${ciudadFormateada}</span>
+                            </div>
+                            <div class="card-mobile-row">
+                                <i class="fas fa-box"></i>
+                                <span>${(pedido.producto || 'Sin producto').substring(0, 50)}${pedido.producto && pedido.producto.length > 50 ? '...' : ''}</span>
+                            </div>
+                            ${pedido.mensajero_nombre ? `
+                            <div class="card-mobile-row">
+                                <i class="fas fa-motorcycle"></i>
+                                <span>${pedido.mensajero_nombre}</span>
+                            </div>
+                            ` : ''}
+                            <div class="card-mobile-valores">
+                                <div class="card-mobile-valor recaudo">
+                                    <label>Recaudo</label>
+                                    <span>$${this.formatearNumero(recaudo)}</span>
+                                </div>
+                                <div class="card-mobile-valor domicilio">
+                                    <label>Domicilio</label>
+                                    <span>$${this.formatearNumero(domicilio)}</span>
+                                </div>
+                                <div class="card-mobile-valor pagar">
+                                    <label>A Pagar</label>
+                                    <span>$${this.formatearNumero(totalPagar)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-mobile-footer">
+                            <button class="btn-ver" data-pedido-id="${pedido.id}" data-action="detalle">
+                                <i class="fas fa-eye"></i> Ver
+                            </button>
+                            ${(this.sesionActual && this.sesionActual.esAdmin) ? 
+                                `<button class="btn-editar" data-pedido-id="${pedido.id}" data-action="editar">
+                                    <i class="fas fa-edit"></i> Editar
+                                </button>` : ''
+                            }
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+                
+                // Configurar eventos de cards móviles
+                this.configurarEventosCardsMobile();
+            }
+        }
+        
         // Actualizar controles de paginacin
         this.actualizarControlesPaginacion();
         
         // Configurar eventos de la tabla despus de renderizar
         this.configurarEventosTabla();
+    }
+    
+    // Configurar eventos de cards móviles
+    configurarEventosCardsMobile() {
+        const cardsContainer = document.getElementById('cardsPedidosMobile');
+        if (!cardsContainer) return;
+        
+        cardsContainer.querySelectorAll('button[data-action="detalle"]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const pedidoId = e.currentTarget.dataset.pedidoId;
+                this.mostrarDetalles(pedidoId);
+            });
+        });
+        
+        cardsContainer.querySelectorAll('button[data-action="editar"]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const pedidoId = e.currentTarget.dataset.pedidoId;
+                this.mostrarFormulario(pedidoId);
+            });
+        });
     }
 
     // Funciones de paginacin
@@ -5206,6 +5590,7 @@ this.ocultarPestaasOtrasCiudades();
         const estadosSeleccionados = this.obtenerEstadosSeleccionadosFiltro();
         const filterFecha = document.getElementById('filterFecha').value;
         const colorSeleccionado = document.getElementById('filtroColor').value;
+        const filtroMensajero = document.getElementById('filtroMensajero')?.value || '';
 
         const pedidosBodega = this.obtenerPedidosBodegaActual();
         const pedidosFiltrados = pedidosBodega.filter(pedido => {
@@ -5236,7 +5621,15 @@ this.ocultarPestaasOtrasCiudades();
             
             const matchColor = colorSeleccionado === '' || pedido.colorTag === colorSeleccionado;
 
-            return matchSearch && matchTienda && matchEstado && matchFecha && matchColor;
+            // Filtro por mensajero
+            let matchMensajero = true;
+            if (filtroMensajero === 'sin_asignar') {
+                matchMensajero = !pedido.mensajero_id;
+            } else if (filtroMensajero) {
+                matchMensajero = String(pedido.mensajero_id) === filtroMensajero;
+            }
+
+            return matchSearch && matchTienda && matchEstado && matchFecha && matchColor && matchMensajero;
         });
 
         // Reiniciar paginacin al aplicar filtros
@@ -6270,6 +6663,11 @@ this.ocultarPestaasOtrasCiudades();
             if (e.target === bodegaModal) {
                 cerrarBodegaModal();
             }
+
+            const mensajeroModal = document.getElementById('mensajeroModal');
+            if (e.target === mensajeroModal) {
+                this.cerrarModalMensajero();
+            }
         });
         
         // Botn agregar ciudad
@@ -6288,6 +6686,32 @@ this.ocultarPestaasOtrasCiudades();
         const inputImportCiudades = document.getElementById('inputImportCiudades');
         if (inputImportCiudades) {
             inputImportCiudades.addEventListener('change', (e) => this.procesarArchivoCiudades(e));
+        }
+
+        // Mensajeros
+        const btnCrearMensajero = document.getElementById('btnCrearMensajero');
+        if (btnCrearMensajero) {
+            btnCrearMensajero.addEventListener('click', () => this.mostrarModalMensajero());
+        }
+
+        const filtroMensajeros = document.getElementById('filtroMensajeros');
+        if (filtroMensajeros) {
+            filtroMensajeros.addEventListener('input', () => this.filtrarMensajeros());
+        }
+
+        const btnGuardarMensajeroModal = document.getElementById('btnGuardarMensajeroModal');
+        if (btnGuardarMensajeroModal) {
+            btnGuardarMensajeroModal.addEventListener('click', () => this.guardarMensajero());
+        }
+
+        const btnCancelarMensajeroModal = document.getElementById('btnCancelarMensajeroModal');
+        if (btnCancelarMensajeroModal) {
+            btnCancelarMensajeroModal.addEventListener('click', () => this.cerrarModalMensajero());
+        }
+
+        const cerrarMensajeroModalX = document.getElementById('cerrarMensajeroModalX');
+        if (cerrarMensajeroModalX) {
+            cerrarMensajeroModalX.addEventListener('click', () => this.cerrarModalMensajero());
         }
     }
     
@@ -6395,6 +6819,9 @@ this.ocultarPestaasOtrasCiudades();
             }
         } else if (tabName === 'ciudades') {
             this.renderizarTablaCiudades();
+        } else if (tabName === 'mensajeros') {
+            this.cargarMensajeros();
+            this.cargarBodegasSelectMensajero();
         } else if (tabName === 'general') {
             this.cargarMensajesAdmin();
         }
@@ -6402,7 +6829,16 @@ this.ocultarPestaasOtrasCiudades();
     
     renderizarTablaCiudades() {
         const tbody = document.getElementById('ciudadesTableBody');
+        const cardsCont = document.getElementById('cardsCiudadesMobile');
         if (!tbody) return;
+        
+        if (!this.ciudades || this.ciudades.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center">No hay ciudades registradas</td></tr>';
+            if (cardsCont) {
+                cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-city"></i><p>No hay ciudades registradas</p></div>';
+            }
+            return;
+        }
         
         tbody.innerHTML = this.ciudades.map((ciudad, index) => `
             <tr>
@@ -6424,6 +6860,43 @@ this.ocultarPestaasOtrasCiudades();
         
         // Configurar event listeners para los botones
         this.configurarEventosBotonesCiudades();
+
+        // Renderizar cards para móvil
+        if (cardsCont) {
+            cardsCont.innerHTML = this.ciudades.map((ciudad, index) => `
+                <div class="card-modal-item card-modal-cyan">
+                    <div class="card-modal-header">
+                        <span class="card-modal-title"><i class="fas fa-city"></i> ${index + 1}. ${ciudad.nombre}</span>
+                    </div>
+                    <div class="card-modal-body">
+                        <div class="card-modal-row">
+                            <span class="card-modal-label">Costo Bodega:</span>
+                            <span class="card-modal-value">$${(ciudad.costo_bodega || ciudad.valor_domicilio || 0).toLocaleString()}</span>
+                        </div>
+                        <div class="card-modal-row">
+                            <span class="card-modal-label">Valor Domicilio:</span>
+                            <span class="card-modal-value">$${(ciudad.valor_domicilio || 0).toLocaleString()}</span>
+                        </div>
+                    </div>
+                    <div class="card-modal-actions">
+                        <button class="btn btn-sm btn-warning" data-ciudad-card="${ciudad.id}" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" data-ciudad-delete-card="${ciudad.id}" title="Eliminar">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            const self = this;
+            cardsCont.querySelectorAll('[data-ciudad-card]').forEach(btn => {
+                btn.addEventListener('click', () => self.editarCiudad(parseInt(btn.dataset.ciudadCard)));
+            });
+            cardsCont.querySelectorAll('[data-ciudad-delete-card]').forEach(btn => {
+                btn.addEventListener('click', () => self.eliminarCiudad(parseInt(btn.dataset.ciudadDeleteCard)));
+            });
+        }
     }
 
     configurarEventosBotonesCiudades() {
@@ -6576,6 +7049,521 @@ this.ocultarPestaasOtrasCiudades();
                 console.error('Error al eliminar ciudad:', error);
                 alert('Error de conexin al eliminar la ciudad');
             }
+        }
+    }
+
+    // ===============================
+    // GESTION DE MENSAJEROS
+    // ===============================
+    
+    // Cargar mensajeros para el filtro de pedidos
+    async cargarMensajerosParaFiltro() {
+        try {
+            const response = await fetch('http://localhost:3000/api/mensajeros?activo=true', {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+            this.mensajeros = Array.isArray(data) ? data : [];
+            
+            // Actualizar select del filtro
+            const filtroSelect = document.getElementById('filtroMensajero');
+            if (filtroSelect) {
+                // Mantener las primeras dos opciones (Todos y Sin asignar)
+                filtroSelect.innerHTML = `
+                    <option value="">Todos los mensajeros</option>
+                    <option value="sin_asignar">Sin asignar</option>
+                    ${this.mensajeros.map(m => `<option value="${m.id}">${m.nombre} - ${m.bodega_nombre || 'Sin bodega'}</option>`).join('')}
+                `;
+            }
+
+            // Actualizar select del modal de asignación
+            const asignarSelect = document.getElementById('mensajeroAsignarSelect');
+            if (asignarSelect) {
+                asignarSelect.innerHTML = `
+                    <option value="">Seleccionar mensajero...</option>
+                    ${this.mensajeros.map(m => `<option value="${m.id}">${m.nombre} - ${m.bodega_nombre || 'Sin bodega'}</option>`).join('')}
+                `;
+            }
+        } catch (error) {
+            console.error('Error cargando mensajeros para filtro:', error);
+        }
+    }
+
+    // Configurar eventos para asignación de mensajero
+    configurarEventosAsignacionMensajero() {
+        // Evento del filtro de mensajero
+        const filtroMensajero = document.getElementById('filtroMensajero');
+        if (filtroMensajero) {
+            filtroMensajero.addEventListener('change', () => this.filtrarPedidos());
+        }
+
+        // Eventos del modal de asignación masiva
+        const btnAsignarMensajero = document.getElementById('btnAsignarMensajero');
+        if (btnAsignarMensajero) {
+            btnAsignarMensajero.addEventListener('click', () => this.abrirModalAsignarMensajero());
+        }
+
+        const closeModal = document.getElementById('closeAsignarMensajeroModal');
+        if (closeModal) {
+            closeModal.addEventListener('click', () => this.cerrarModalAsignarMensajero());
+        }
+
+        const btnCancelar = document.getElementById('btnCancelarAsignarMensajero');
+        if (btnCancelar) {
+            btnCancelar.addEventListener('click', () => this.cerrarModalAsignarMensajero());
+        }
+
+        const btnConfirmar = document.getElementById('btnConfirmarAsignarMensajero');
+        if (btnConfirmar) {
+            btnConfirmar.addEventListener('click', () => this.confirmarAsignarMensajero());
+        }
+
+        // Cerrar modal al hacer clic fuera
+        const modal = document.getElementById('asignarMensajeroModal');
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    this.cerrarModalAsignarMensajero();
+                }
+            });
+        }
+    }
+
+    // Actualizar contador de pedidos seleccionados y mostrar/ocultar botón de asignación
+    actualizarContadorSeleccionados() {
+        const container = document.getElementById('batchActionsContainer');
+        const countSpan = document.getElementById('selectedCount');
+        const count = this.selectedPedidos.size;
+        
+        if (container) {
+            container.style.display = count > 0 ? 'flex' : 'none';
+        }
+        if (countSpan) {
+            countSpan.textContent = `${count} pedido${count !== 1 ? 's' : ''} seleccionado${count !== 1 ? 's' : ''}`;
+        }
+    }
+
+    // Abrir modal de asignación de mensajero
+    async abrirModalAsignarMensajero() {
+        if (this.selectedPedidos.size === 0) {
+            this.mostrarNotificacion('No hay pedidos seleccionados', 'warning');
+            return;
+        }
+
+        // Recargar mensajeros para el modal
+        await this.cargarMensajerosParaFiltro();
+
+        const modal = document.getElementById('asignarMensajeroModal');
+        const info = document.getElementById('asignarMensajeroInfo');
+        
+        if (info) {
+            info.textContent = `Se asignarán ${this.selectedPedidos.size} pedido(s) al mensajero seleccionado.`;
+        }
+        
+        if (modal) {
+            modal.style.display = 'block';
+        }
+    }
+
+    // Cerrar modal de asignación de mensajero
+    cerrarModalAsignarMensajero() {
+        const modal = document.getElementById('asignarMensajeroModal');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+    }
+
+    // Confirmar asignación de mensajero
+    async confirmarAsignarMensajero() {
+        const select = document.getElementById('mensajeroAsignarSelect');
+        const mensajeroId = select ? select.value : '';
+        
+        if (!mensajeroId) {
+            this.mostrarNotificacion('Selecciona un mensajero', 'warning');
+            return;
+        }
+
+        const pedidoIds = Array.from(this.selectedPedidos);
+        if (pedidoIds.length === 0) {
+            this.mostrarNotificacion('No hay pedidos seleccionados', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:3000/api/mensajeros/asignar', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+                },
+                body: JSON.stringify({
+                    mensajero_id: mensajeroId,
+                    pedido_ids: pedidoIds
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Error asignando pedidos');
+            }
+
+            this.cerrarModalAsignarMensajero();
+            
+            // Recargar pedidos y actualizar vista
+            await this.cargarPedidos();
+            this.actualizarEstadisticas();
+            this.renderizarTabla();
+
+            // Limpiar selección
+            this.selectedPedidos.clear();
+            this.updateBatchOperationButton();
+            this.actualizarContadorSeleccionados();
+
+            this.mostrarNotificacion(`${pedidoIds.length} pedido(s) asignado(s) correctamente`, 'success');
+        } catch (error) {
+            console.error('Error asignando pedidos:', error);
+            this.mostrarNotificacion(error.message || 'Error asignando pedidos', 'error');
+        }
+    }
+
+    // Cargar mensajeros para el formulario de edición de pedido
+    async cargarMensajerosParaFormulario(mensajeroIdActual, ciudadPedido) {
+        try {
+            const response = await fetch('http://localhost:3000/api/mensajeros?activo=true', {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+            const mensajeros = Array.isArray(data) ? data : [];
+            
+            // Filtrar mensajeros por la bodega de la ciudad del pedido si está disponible
+            // Por ahora mostrar todos los mensajeros activos
+            const mensajeroSelect = document.getElementById('mensajeroSelect');
+            if (mensajeroSelect) {
+                mensajeroSelect.innerHTML = `
+                    <option value="">Sin asignar</option>
+                    ${mensajeros.map(m => `
+                        <option value="${m.id}" ${String(m.id) === String(mensajeroIdActual) ? 'selected' : ''}>
+                            ${m.nombre} - ${m.bodega_nombre || 'Sin bodega'}
+                        </option>
+                    `).join('')}
+                `;
+            }
+        } catch (error) {
+            console.error('Error cargando mensajeros para formulario:', error);
+        }
+    }
+    
+    async cargarMensajeros() {
+        try {
+            const response = await fetch('http://localhost:3000/api/mensajeros', {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
+            });
+
+            if (!response.ok) {
+                throw new Error('Error cargando mensajeros');
+            }
+
+            const data = await response.json();
+            this.mensajeros = Array.isArray(data) ? data : [];
+            this.renderizarTablaMensajeros(this.mensajeros);
+        } catch (error) {
+            console.error('Error cargando mensajeros:', error);
+            const tbody = document.querySelector('#tablaMensajeros tbody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">Error cargando mensajeros</td></tr>';
+            }
+        }
+    }
+
+    filtrarMensajeros() {
+        const filtro = (document.getElementById('filtroMensajeros')?.value || '').toLowerCase().trim();
+        if (!filtro) {
+            this.renderizarTablaMensajeros(this.mensajeros);
+            return;
+        }
+
+        const filtrados = (this.mensajeros || []).filter(m => {
+            const texto = `${m.nombre || ''} ${m.cedula || ''} ${m.email || ''}`.toLowerCase();
+            return texto.includes(filtro);
+        });
+
+        this.renderizarTablaMensajeros(filtrados);
+    }
+
+    renderizarTablaMensajeros(lista) {
+        const tbody = document.querySelector('#tablaMensajeros tbody');
+        const cardsCont = document.getElementById('cardsMensajerosMobile');
+        if (!tbody) return;
+
+        if (!lista || lista.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center">No hay mensajeros registrados</td></tr>';
+            if (cardsCont) {
+                cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-motorcycle"></i><p>No hay mensajeros registrados</p></div>';
+            }
+            return;
+        }
+
+        const esAdmin = this.sesionActual && this.sesionActual.esAdmin;
+        tbody.innerHTML = lista.map(m => {
+            const estado = m.activo ? 'Activo' : 'Inactivo';
+            const acciones = esAdmin ? `
+                <div class="action-buttons">
+                    <button class="btn-icon btn-icon--edit" data-action="edit" data-id="${m.id}" title="Editar">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-icon btn-icon--delete" data-action="delete" data-id="${m.id}" title="Eliminar">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            ` : '<span style="color:#94a3b8;">-</span>';
+
+            return `
+                <tr>
+                    <td>${m.nombre || ''}</td>
+                    <td>${m.cedula || ''}</td>
+                    <td>${m.telefono || ''}</td>
+                    <td>${m.email || ''}</td>
+                    <td>${m.bodega_nombre || 'Sin bodega'}</td>
+                    <td>${estado}</td>
+                    <td>${acciones}</td>
+                </tr>
+            `;
+        }).join('');
+
+        if (esAdmin) {
+            tbody.querySelectorAll('button[data-action="edit"]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const mensajero = (this.mensajeros || []).find(m => String(m.id) === String(id));
+                    if (mensajero) {
+                        this.mostrarModalMensajero(mensajero);
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('button[data-action="delete"]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    this.eliminarMensajero(id);
+                });
+            });
+        }
+
+        // Renderizar cards para móvil
+        if (cardsCont) {
+            cardsCont.innerHTML = lista.map(m => {
+                const estadoClass = m.activo ? 'success' : 'danger';
+                const estadoTexto = m.activo ? 'Activo' : 'Inactivo';
+                
+                return `
+                    <div class="card-modal-item card-modal-orange">
+                        <div class="card-modal-header">
+                            <span class="card-modal-title"><i class="fas fa-motorcycle"></i> ${m.nombre || ''}</span>
+                            <span class="card-modal-badge ${estadoClass}">${estadoTexto}</span>
+                        </div>
+                        <div class="card-modal-body">
+                            <div class="card-modal-row">
+                                <span class="card-modal-label">Cédula:</span>
+                                <span class="card-modal-value">${m.cedula || '-'}</span>
+                            </div>
+                            <div class="card-modal-row">
+                                <span class="card-modal-label">Teléfono:</span>
+                                <span class="card-modal-value">${m.telefono || '-'}</span>
+                            </div>
+                            <div class="card-modal-row">
+                                <span class="card-modal-label">Email:</span>
+                                <span class="card-modal-value">${m.email || '-'}</span>
+                            </div>
+                            <div class="card-modal-row">
+                                <span class="card-modal-label">Bodega:</span>
+                                <span class="card-modal-value">${m.bodega_nombre || 'Sin bodega'}</span>
+                            </div>
+                        </div>
+                        ${esAdmin ? `
+                        <div class="card-modal-actions">
+                            <button class="btn btn-sm btn-warning" data-mensajero-card="${m.id}" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" data-mensajero-delete-card="${m.id}" title="Eliminar">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            if (esAdmin) {
+                const self = this;
+                cardsCont.querySelectorAll('[data-mensajero-card]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.mensajeroCard;
+                        const mensajero = (self.mensajeros || []).find(m => String(m.id) === String(id));
+                        if (mensajero) {
+                            self.mostrarModalMensajero(mensajero);
+                        }
+                    });
+                });
+                cardsCont.querySelectorAll('[data-mensajero-delete-card]').forEach(btn => {
+                    btn.addEventListener('click', () => self.eliminarMensajero(btn.dataset.mensajeroDeleteCard));
+                });
+            }
+        }
+    }
+
+    async cargarBodegasSelectMensajero() {
+        if (!this.bodegasData || this.bodegasData.length === 0) {
+            try {
+                const response = await fetch('http://localhost:3000/api/bodegas', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
+                });
+                if (response.ok) {
+                    const bodegas = await response.json();
+                    this.bodegasData = bodegas.filter(bodega => !bodega.es_admin && (bodega.estado === 'activa' || bodega.activo === true || bodega.activo === 1));
+                }
+            } catch (error) {
+                console.error('Error cargando bodegas para mensajeros:', error);
+            }
+        }
+
+        const select = document.getElementById('mensajeroBodegaModal');
+        if (!select) return;
+
+        select.innerHTML = '<option value="">Selecciona una bodega</option>';
+        (this.bodegasData || []).forEach(b => {
+            const option = document.createElement('option');
+            option.value = b.id;
+            option.textContent = b.nombre;
+            select.appendChild(option);
+        });
+    }
+
+    async mostrarModalMensajero(mensajero = null) {
+        const modal = document.getElementById('mensajeroModal');
+        if (!modal) return;
+
+        document.getElementById('mensajeroIdModal').value = mensajero ? mensajero.id : '';
+        document.getElementById('mensajeroNombreModal').value = mensajero ? mensajero.nombre || '' : '';
+        document.getElementById('mensajeroCedulaModal').value = mensajero ? mensajero.cedula || '' : '';
+        document.getElementById('mensajeroTelefonoModal').value = mensajero ? mensajero.telefono || '' : '';
+        document.getElementById('mensajeroEmailModal').value = mensajero ? mensajero.email || '' : '';
+        document.getElementById('mensajeroPasswordModal').value = '';
+        document.getElementById('mensajeroPasswordTemporal').checked = false;
+        document.getElementById('mensajeroActivo').checked = mensajero ? !!mensajero.activo : true;
+
+        const titulo = document.getElementById('tituloModalMensajero');
+        const hint = document.getElementById('mensajeroPasswordHint');
+        if (titulo) {
+            titulo.innerHTML = mensajero
+                ? '<i class="fas fa-motorcycle"></i> Editar Mensajero'
+                : '<i class="fas fa-motorcycle"></i> Nuevo Mensajero';
+        }
+        if (hint) {
+            hint.style.display = mensajero ? 'block' : 'none';
+        }
+
+        await this.cargarBodegasSelectMensajero();
+        const select = document.getElementById('mensajeroBodegaModal');
+        if (select && mensajero && mensajero.bodega_id) {
+            select.value = mensajero.bodega_id;
+        }
+
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+
+    cerrarModalMensajero() {
+        const modal = document.getElementById('mensajeroModal');
+        if (modal) {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    async guardarMensajero() {
+        const id = document.getElementById('mensajeroIdModal').value;
+        const nombre = document.getElementById('mensajeroNombreModal').value.trim();
+        const cedula = document.getElementById('mensajeroCedulaModal').value.trim();
+        const telefono = document.getElementById('mensajeroTelefonoModal').value.trim();
+        const email = document.getElementById('mensajeroEmailModal').value.trim();
+        const bodegaId = document.getElementById('mensajeroBodegaModal').value;
+        const password = document.getElementById('mensajeroPasswordModal').value;
+        const passwordTemporal = document.getElementById('mensajeroPasswordTemporal').checked;
+        const activo = document.getElementById('mensajeroActivo').checked;
+
+        if (!nombre || !email || !bodegaId) {
+            alert('Completa nombre, correo y bodega');
+            return;
+        }
+
+        const payload = {
+            nombre,
+            cedula: cedula || null,
+            telefono: telefono || null,
+            email,
+            bodega_id: bodegaId,
+            activo,
+            password_temporal: passwordTemporal
+        };
+
+        if (!id && !password) {
+            alert('Debes ingresar una contrasena');
+            return;
+        }
+
+        if (password) {
+            payload.password = password;
+        }
+
+        try {
+            const url = id
+                ? `http://localhost:3000/api/mensajeros/${id}`
+                : 'http://localhost:3000/api/mensajeros';
+
+            const response = await fetch(url, {
+                method: id ? 'PUT' : 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Error guardando mensajero');
+            }
+
+            this.cerrarModalMensajero();
+            await this.cargarMensajeros();
+        } catch (error) {
+            console.error('Error guardando mensajero:', error);
+            alert(error.message || 'Error guardando mensajero');
+        }
+    }
+
+    async eliminarMensajero(id) {
+        if (!confirm('Desactivar este mensajero?')) return;
+
+        try {
+            const response = await fetch(`http://localhost:3000/api/mensajeros/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` }
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Error desactivando mensajero');
+            }
+            await this.cargarMensajeros();
+        } catch (error) {
+            console.error('Error desactivando mensajero:', error);
+            alert(error.message || 'Error desactivando mensajero');
         }
     }
     
@@ -6767,18 +7755,17 @@ this.ocultarPestaasOtrasCiudades();
     
     // Actualizar botn de operaciones en lote
     updateBatchOperationButton() {
-        let batchButton = document.getElementById('batchOperationButton');
+        let batchContainer = document.getElementById('batchOperationContainer');
         const selectedCount = this.selectedPedidos.size;
         
-        if (selectedCount > 0 && !batchButton) {
+        if (selectedCount > 0 && !batchContainer) {
             this.createBatchOperationButton();
-        } else if (selectedCount === 0 && batchButton) {
-            batchButton.remove();
-        } else if (batchButton) {
-            const countSpan = batchButton.querySelector('.selected-count');
-            if (countSpan) {
-                countSpan.textContent = selectedCount;
-            }
+        } else if (selectedCount === 0 && batchContainer) {
+            batchContainer.remove();
+        } else if (batchContainer) {
+            batchContainer.querySelectorAll('.selected-count').forEach(span => {
+                span.textContent = selectedCount;
+            });
         }
     }
     
@@ -6788,9 +7775,12 @@ this.ocultarPestaasOtrasCiudades();
         console.log(' DEBUG: sesionActual:', this.sesionActual);
         console.log(' DEBUG: esAdmin:', this.sesionActual?.esAdmin);
         
-        if (!this.sesionActual || !this.sesionActual.esAdmin) {
-            console.log(' DEBUG: No es admin o no hay sesin');
-            return; // Solo admin puede hacer operaciones en lote
+        const puedeEntregar = !!(this.sesionActual && this.sesionActual.esAdmin);
+        const puedeAsignar = !!(this.sesionActual && (this.sesionActual.esAdmin || this.sesionActual.tipo === 'bodega'));
+
+        if (!puedeEntregar && !puedeAsignar) {
+            console.log(' DEBUG: No hay permisos para operaciones en lote');
+            return;
         }
         
         const filterSection = document.querySelector('.filters-section');
@@ -6798,11 +7788,20 @@ this.ocultarPestaasOtrasCiudades();
         
         const batchButtonContainer = document.createElement('div');
         batchButtonContainer.className = 'batch-operation-container';
+        batchButtonContainer.id = 'batchOperationContainer';
         batchButtonContainer.innerHTML = `
-            <button id="batchOperationButton" class="btn btn-success batch-btn btn-action-batch" data-action="batch-delivery">
-                <i class="fas fa-check-circle"></i>
-                Marcar <span class="selected-count">${this.selectedPedidos.size}</span> como entregados
-            </button>
+            ${puedeEntregar ? `
+                <button id="batchOperationButton" class="btn btn-success batch-btn btn-action-batch" data-action="batch-delivery">
+                    <i class="fas fa-check-circle"></i>
+                    Marcar <span class="selected-count">${this.selectedPedidos.size}</span> como entregados
+                </button>
+            ` : ''}
+            ${puedeAsignar ? `
+                <button id="batchAssignButton" class="btn btn-primary batch-btn btn-action-batch" data-action="batch-assign">
+                    <i class="fas fa-motorcycle"></i>
+                    Asignar <span class="selected-count">${this.selectedPedidos.size}</span> a mensajero
+                </button>
+            ` : ''}
         `;
         
         filterSection.appendChild(batchButtonContainer);
@@ -6815,6 +7814,116 @@ this.ocultarPestaasOtrasCiudades();
                 this.showBatchDeliveryModal();
             });
             console.log(' DEBUG: Event listener agregado al botn batch');
+        }
+
+        const batchAssignButton = document.getElementById('batchAssignButton');
+        if (batchAssignButton) {
+            batchAssignButton.addEventListener('click', () => {
+                this.showBatchAssignModal();
+            });
+        }
+    }
+
+    async showBatchAssignModal() {
+        if (this.selectedPedidos.size === 0) {
+            this.mostrarNotificacion('No hay pedidos seleccionados', 'warning');
+            return;
+        }
+
+        await this.cargarMensajeros();
+        const mensajerosActivos = (this.mensajeros || []).filter(m => m.activo);
+        if (mensajerosActivos.length === 0) {
+            this.mostrarNotificacion('No hay mensajeros disponibles', 'warning');
+            return;
+        }
+
+        const modal = document.createElement('div');
+        modal.className = 'modal';
+        modal.id = 'batchAssignModal';
+        modal.style.display = 'block';
+        modal.innerHTML = `
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-motorcycle"></i> Asignar pedidos a mensajero</h3>
+                    <span class="close modal-close" data-action="close-modal">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p>Pedidos seleccionados: <strong>${this.selectedPedidos.size}</strong></p>
+                    <div class="form-group">
+                        <label for="batchMensajeroSelect">Mensajero:</label>
+                        <select id="batchMensajeroSelect" class="form-control">
+                            <option value="">Selecciona un mensajero</option>
+                            ${mensajerosActivos.map(m => `<option value="${m.id}">${m.nombre} - ${m.bodega_nombre || 'Sin bodega'}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary modal-close" data-action="close-modal">Cancelar</button>
+                    <button class="btn btn-primary btn-action-batch" data-action="process-assign">
+                        <i class="fas fa-check"></i> Asignar
+                    </button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        modal.addEventListener('click', (e) => {
+            if (e.target.dataset.action === 'close-modal' || e.target === modal) {
+                modal.remove();
+                document.body.style.overflow = 'auto';
+            } else if (e.target.dataset.action === 'process-assign') {
+                this.processBatchAssign();
+            }
+        });
+    }
+
+    async processBatchAssign() {
+        const select = document.getElementById('batchMensajeroSelect');
+        const mensajeroId = select ? select.value : '';
+        if (!mensajeroId) {
+            this.mostrarNotificacion('Selecciona un mensajero', 'warning');
+            return;
+        }
+
+        const pedidoIds = Array.from(this.selectedPedidos || []);
+        if (pedidoIds.length === 0) {
+            this.mostrarNotificacion('No hay pedidos seleccionados', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:3000/api/mensajeros/asignar', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+                },
+                body: JSON.stringify({
+                    mensajero_id: mensajeroId,
+                    pedido_ids: pedidoIds
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Error asignando pedidos');
+            }
+
+            const modal = document.getElementById('batchAssignModal');
+            if (modal) modal.remove();
+
+            await this.cargarPedidos();
+            this.actualizarEstadisticas();
+            this.renderizarTabla();
+
+            this.selectedPedidos.clear();
+            this.updateBatchOperationButton();
+
+            this.mostrarNotificacion('Pedidos asignados correctamente', 'success');
+        } catch (error) {
+            console.error('Error asignando pedidos:', error);
+            this.mostrarNotificacion(error.message || 'Error asignando pedidos', 'error');
         }
     }
     
@@ -8547,6 +9656,8 @@ function renderizarTablaBodegas() {
                 </td>
             </tr>
         `;
+        const cardsCont = document.getElementById('cardsBodegasMobile');
+        if (cardsCont) cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-warehouse"></i><p>No hay bodegas registradas</p></div>';
         return;
     }
 
@@ -8597,6 +9708,44 @@ function renderizarTablaBodegas() {
             btnEliminar.addEventListener('click', () => eliminarBodega(bodega.id));
         }
     });
+
+    // Renderizar cards para móvil
+    const cardsCont = document.getElementById('cardsBodegasMobile');
+    if (cardsCont) {
+        cardsCont.innerHTML = bodegasData.map(bodega => {
+            const estado = bodega.activo !== undefined ? 
+                (bodega.activo ? 'ACTIVO' : 'INACTIVO') : 
+                (bodega.estado === 'activa' || bodega.estado === true ? 'ACTIVO' : 'INACTIVO');
+            const badgeClass = estado === 'ACTIVO' ? 'activo' : 'inactivo';
+            const cardColor = estado === 'ACTIVO' ? 'card-green' : 'card-red';
+            const coberturaCount = bodega.ciudades_cobertura ? bodega.ciudades_cobertura.length : 0;
+            return `
+            <div class="card-modal-item ${cardColor}">
+                <div class="card-modal-header">
+                    <span class="card-modal-title">${bodega.nombre}</span>
+                    <span class="card-modal-badge ${badgeClass}">${estado}</span>
+                </div>
+                <div class="card-modal-body">
+                    <div class="card-modal-row"><span class="label">ID:</span><span class="value">${bodega.id || 'N/A'}</span></div>
+                    <div class="card-modal-row"><span class="label">Prefijo:</span><span class="value">${bodega.prefijo_guia || 'N/A'}</span></div>
+                    <div class="card-modal-row"><span class="label">Cobertura:</span><span class="value">${coberturaCount} ciudad(es)</span></div>
+                    <div class="card-modal-row"><span class="label">Correo:</span><span class="value">${bodega.email || '-'}</span></div>
+                </div>
+                <div class="card-modal-actions">
+                    <button class="btn-edit" data-bodega-card="${bodega.id}"><i class="fas fa-edit"></i> Editar</button>
+                    <button class="btn-delete" data-bodega-delete-card="${bodega.id}"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `;
+        }).join('');
+
+        cardsCont.querySelectorAll('button[data-bodega-card]').forEach(btn => {
+            btn.addEventListener('click', () => editarBodega(btn.getAttribute('data-bodega-card')));
+        });
+        cardsCont.querySelectorAll('button[data-bodega-delete-card]').forEach(btn => {
+            btn.addEventListener('click', () => eliminarBodega(btn.getAttribute('data-bodega-delete-card')));
+        });
+    }
 }
 
 // Funcin para formatear fecha
@@ -10098,9 +11247,13 @@ function mostrarTablaTiendas(tiendas) {
 //  Renderizar tabla de tiendas (separado para reutilizacin en filtrado)
 function renderizarTablaTiendas(tiendas) {
     const tbody = document.querySelector('#tablaTiendas tbody');
+    const cardsCont = document.getElementById('cardsTiendasMobile');
     
     if (!tiendas || tiendas.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" class="text-center">No se encontraron tiendas</td></tr>';
+        if (cardsCont) {
+            cardsCont.innerHTML = '<div class="cards-modal-empty"><i class="fas fa-store"></i><p>No se encontraron tiendas</p></div>';
+        }
         return;
     }
 
@@ -10157,6 +11310,77 @@ function renderizarTablaTiendas(tiendas) {
     }).join('');
 
     tbody.innerHTML = filas;
+
+    // Renderizar cards para móvil
+    if (cardsCont) {
+        cardsCont.innerHTML = tiendas.map(tienda => {
+            const fechaRegistro = new Date(tienda.fecha_registro).toLocaleDateString('es-CO');
+            const estadoClass = tienda.estado ? 'success' : 'danger';
+            const estadoTexto = tienda.estado ? 'Activa' : 'Inactiva';
+            
+            return `
+                <div class="card-modal-item card-modal-purple">
+                    <div class="card-modal-header">
+                        <span class="card-modal-title"><i class="fas fa-store"></i> ${tienda.nombre_comercial}</span>
+                        <span class="card-modal-badge ${estadoClass}">${estadoTexto}</span>
+                    </div>
+                    <div class="card-modal-body">
+                        <div class="card-modal-row">
+                            <span class="card-modal-label">Cédula/NIT:</span>
+                            <span class="card-modal-value">${tienda.cedula_nit}</span>
+                        </div>
+                        <div class="card-modal-row">
+                            <span class="card-modal-label">Representante:</span>
+                            <span class="card-modal-value">${tienda.nombre_representante}</span>
+                        </div>
+                        <div class="card-modal-row">
+                            <span class="card-modal-label">Correo:</span>
+                            <span class="card-modal-value">${tienda.correo}</span>
+                        </div>
+                        <div class="card-modal-row">
+                            <span class="card-modal-label">Teléfono:</span>
+                            <span class="card-modal-value">${tienda.telefono || '-'}</span>
+                        </div>
+                        <div class="card-modal-row">
+                            <span class="card-modal-label">Registro:</span>
+                            <span class="card-modal-value">${fechaRegistro}</span>
+                        </div>
+                    </div>
+                    <div class="card-modal-actions">
+                        <button class="btn btn-sm btn-warning" data-tienda-card="${tienda.id}" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-info" data-tienda-wallet-card="${tienda.id}" data-nombre="${tienda.nombre_comercial}" title="Wallet">
+                            <i class="fas fa-wallet"></i>
+                        </button>
+                        <button class="btn btn-sm ${tienda.estado ? 'btn-danger' : 'btn-success'}" 
+                                data-tienda-toggle-card="${tienda.id}" 
+                                data-estado="${!tienda.estado}"
+                                title="${tienda.estado ? 'Desactivar' : 'Activar'}">
+                            <i class="fas fa-${tienda.estado ? 'ban' : 'check'}"></i>
+                        </button>
+                        <button class="btn btn-sm btn-warning" data-tienda-reset-card="${tienda.id}" data-nombre="${tienda.nombre_comercial}" title="Reset contraseña">
+                            <i class="fas fa-key"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Event listeners para cards
+        cardsCont.querySelectorAll('[data-tienda-card]').forEach(btn => {
+            btn.addEventListener('click', () => window.editarTienda(parseInt(btn.dataset.tiendaCard)));
+        });
+        cardsCont.querySelectorAll('[data-tienda-wallet-card]').forEach(btn => {
+            btn.addEventListener('click', () => verWalletTienda(parseInt(btn.dataset.tiendaWalletCard), btn.dataset.nombre));
+        });
+        cardsCont.querySelectorAll('[data-tienda-toggle-card]').forEach(btn => {
+            btn.addEventListener('click', () => cambiarEstadoTienda(parseInt(btn.dataset.tiendaToggleCard), btn.dataset.estado === 'true'));
+        });
+        cardsCont.querySelectorAll('[data-tienda-reset-card]').forEach(btn => {
+            btn.addEventListener('click', () => abrirResetPasswordTienda(parseInt(btn.dataset.tiendaResetCard), btn.dataset.nombre));
+        });
+    }
 }
 
 // Configurar filtro de busqueda de tiendas

@@ -1778,6 +1778,17 @@
         .filtro-input-container input {
             padding-left: 40px;
         }
+
+        .batch-operation-container {
+            margin-top: 12px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .batch-btn {
+            font-size: 0.85rem;
+        }
         
         .filtro-search-icon {
             position: absolute;
@@ -1880,7 +1891,122 @@
         .liq-card-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
         .liq-card-orange { background: linear-gradient(135deg, #f59e0b, #d97706); }
         .liq-card-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); }
+        .liq-card-cyan { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
         .liq-card-dark { background: linear-gradient(135deg, #334155, #0f172a); }
+
+        /* ===== MODAL LIQUIDACION ESTILOS ===== */
+        .modal-liquidacion {
+            width: calc(100vw - 40px);
+            max-width: none;
+            height: calc(100vh - 40px);
+            max-height: none;
+            margin: 20px auto;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .modal-header-yellow {
+            padding: 15px 25px;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+        
+        .modal-header-yellow h2 {
+            font-size: 1.2rem;
+            margin: 0;
+        }
+        
+        .modal-body-liquidacion {
+            padding: 15px 25px;
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .liq-descripcion {
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+        
+        .liq-soporte-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        
+        .liq-soporte-nombre {
+            font-size: 0.95rem;
+            color: #6b7280;
+        }
+        
+        .liq-dropship-section {
+            margin: 6px 0 14px 0;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .liq-dropship-header {
+            background: #f8fafc;
+            padding: 10px 12px;
+            font-weight: 600;
+        }
+        
+        .liq-tabla-dropship {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        .liq-tabla-dropship thead {
+            background: #f1f5f9;
+        }
+        
+        .liq-tabla-dropship th,
+        .liq-tabla-dropship td {
+            padding: 10px 12px;
+        }
+        
+        .liq-tabla-wrapper {
+            flex: 1;
+            overflow: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            min-height: 200px;
+        }
+        
+        .liq-tabla-principal {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        
+        .liq-tabla-principal thead {
+            position: sticky;
+            top: 0;
+            background: #f1f5f9;
+        }
+        
+        .liq-tabla-principal th,
+        .liq-tabla-principal td {
+            padding: 8px 6px;
+            white-space: nowrap;
+        }
+        
+        .liq-tabla-principal .col-sel { width: 40px; }
+        .liq-tabla-principal .col-producto { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+        
+        .text-right { text-align: right; }
+        .text-left { text-align: left; }
+        
+        .modal-footer-liquidacion {
+            padding: 15px 25px;
+            flex-shrink: 0;
+        }
 
         /* ===== STOCK POPUP - PRODUCTOS ADMIN ===== */
         .stock-container-admin {
@@ -2138,6 +2264,1137 @@
             0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7); }
             50% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
             100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+        }
+        
+        /* ===== RESPONSIVE MÓVIL MEJORADO ===== */
+        @media (max-width: 576px) {
+            .header {
+                padding: 10px 12px;
+                gap: 10px;
+            }
+            
+            .logo-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 18px;
+            }
+            
+            .logo-text h1 {
+                font-size: 0.95rem;
+            }
+            
+            .logo-text span {
+                display: none;
+            }
+            
+            .header-actions {
+                gap: 6px;
+            }
+            
+            .btn {
+                padding: 8px 12px;
+                font-size: 0.75rem;
+            }
+            
+            .btn span {
+                display: none;
+            }
+            
+            .btn i {
+                margin: 0;
+            }
+            
+            .main-content {
+                padding: 10px;
+            }
+            
+            .tabs-nav {
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+            
+            .tab-btn {
+                padding: 8px 12px;
+                font-size: 0.75rem;
+                flex: 1 1 auto;
+                min-width: 80px;
+                text-align: center;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            
+            .stat-card {
+                padding: 12px;
+            }
+            
+            .stat-card .number {
+                font-size: 1.2rem;
+            }
+            
+            .stat-card .label {
+                font-size: 0.7rem;
+            }
+            
+            .filtros-container {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .filtro-group {
+                width: 100%;
+            }
+            
+            .filtro-group select,
+            .filtro-group input {
+                width: 100%;
+            }
+            
+            .table-container {
+                font-size: 0.75rem;
+            }
+            
+            table th,
+            table td {
+                padding: 8px 6px;
+                font-size: 0.75rem;
+            }
+            
+            .actions-cell {
+                flex-direction: column;
+                gap: 4px;
+            }
+            
+            .actions-cell button {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .pagination-container {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .pagination-buttons {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            /* Cards de liquidación */
+            .liq-summary {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            
+            .liq-card {
+                padding: 10px;
+            }
+            
+            .liq-card span {
+                font-size: 0.7rem;
+            }
+            
+            .liq-card strong {
+                font-size: 0.95rem;
+            }
+            
+            /* Modal responsive */
+            .modal-content {
+                width: 95vw;
+                max-height: 90vh;
+                overflow-y: auto;
+                margin: 10px;
+                padding: 15px;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .form-group.full-width {
+                grid-column: span 1;
+            }
+            
+            /* Ocultar tabla principal de pedidos en móvil, mostrar cards */
+            .pedidos-container > .table-container {
+                display: none !important;
+            }
+            
+            .cards-pedidos-mobile {
+                display: flex !important;
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            /* Tablas en modales - hacer scroll horizontal pero NO ocultar */
+            .modal .table-container,
+            .modal .bodegas-table-container,
+            .modal .ciudades-table-container,
+            .config-tab-content .table-container {
+                display: block !important;
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+            }
+            
+            /* Ocultar tablas de modales cuando hay cards */
+            .modal .tabla-desktop-only {
+                display: none !important;
+            }
+            
+            .modal .cards-modal-mobile {
+                display: flex !important;
+            }
+            
+            /* Ocultar columnas menos importantes en móvil */
+            .hide-mobile {
+                display: none !important;
+            }
+            
+            /* ===== MODAL LIQUIDACION RESPONSIVE ===== */
+            .modal-liquidacion {
+                width: 100vw !important;
+                height: 100vh !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            
+            .modal-body-liquidacion {
+                padding: 10px 12px;
+            }
+            
+            .liq-descripcion {
+                font-size: 0.85rem;
+                margin-bottom: 8px;
+            }
+            
+            .liq-soporte-row {
+                gap: 8px;
+                margin: 8px 0;
+            }
+            
+            .liq-dropship-section {
+                margin: 6px 0 10px 0;
+            }
+            
+            .liq-dropship-header {
+                padding: 8px 10px;
+                font-size: 0.85rem;
+            }
+            
+            .liq-tabla-dropship {
+                font-size: 0.8rem;
+            }
+            
+            .liq-tabla-dropship th,
+            .liq-tabla-dropship td {
+                padding: 6px 8px;
+            }
+            
+            .liq-tabla-wrapper {
+                min-height: 150px;
+            }
+            
+            .liq-tabla-principal {
+                font-size: 0.75rem;
+            }
+            
+            .liq-tabla-principal th,
+            .liq-tabla-principal td {
+                padding: 6px 4px;
+            }
+            
+            .liq-tabla-principal .col-producto {
+                max-width: 80px;
+            }
+            
+            .modal-footer-liquidacion {
+                padding: 10px 12px;
+            }
+            
+            .modal-header-yellow {
+                padding: 12px 15px;
+            }
+            
+            .modal-header-yellow h2 {
+                font-size: 1rem;
+            }
+        }
+        
+        /* Pantallas muy pequeñas - ocultar más columnas */
+        @media (max-width: 480px) {
+            .hide-mobile-sm {
+                display: none !important;
+            }
+            
+            .liq-tabla-principal {
+                font-size: 0.7rem;
+            }
+            
+            .liq-tabla-principal th,
+            .liq-tabla-principal td {
+                padding: 5px 3px;
+            }
+            
+            .liq-summary {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+            
+            .liq-card {
+                padding: 8px 10px;
+            }
+            
+            .liq-card span {
+                font-size: 0.65rem;
+            }
+            
+            .liq-card strong {
+                font-size: 0.9rem;
+            }
+        }
+        
+        /* Cards móviles admin */
+        .cards-pedidos-mobile {
+            display: none;
+        }
+        
+        .pedido-card-mobile {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #636e72;
+        }
+        
+        .pedido-card-mobile.estado-asignado { border-left-color: #3498db; }
+        .pedido-card-mobile.estado-enviado { border-left-color: #9b59b6; }
+        .pedido-card-mobile.estado-entregado { border-left-color: #27ae60; }
+        .pedido-card-mobile.estado-cancelado { border-left-color: #e74c3c; }
+        .pedido-card-mobile.estado-novedad { border-left-color: #f39c12; }
+        .pedido-card-mobile.estado-pagado { border-left-color: #00b894; }
+        .pedido-card-mobile.estado-solucionado { border-left-color: #00cec9; }
+        .pedido-card-mobile.estado-devolucion { border-left-color: #fd79a8; }
+        .pedido-card-mobile.estado-pendiente { border-left-color: #636e72; }
+        
+        .card-mobile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+        
+        .card-mobile-guia {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        
+        .card-mobile-guia strong {
+            font-size: 1rem;
+            color: #2d3436;
+        }
+        
+        .card-mobile-guia small {
+            font-size: 0.75rem;
+            color: #636e72;
+        }
+        
+        .card-mobile-body {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .card-mobile-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: #2d3436;
+        }
+        
+        .card-mobile-row i {
+            width: 18px;
+            color: #667eea;
+            text-align: center;
+        }
+        
+        .card-mobile-valores {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+        
+        .card-mobile-valor {
+            text-align: center;
+        }
+        
+        .card-mobile-valor label {
+            display: block;
+            font-size: 0.7rem;
+            color: #636e72;
+            margin-bottom: 2px;
+        }
+        
+        .card-mobile-valor span {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .card-mobile-valor.recaudo span { color: #e67e22; }
+        .card-mobile-valor.domicilio span { color: #3498db; }
+        .card-mobile-valor.pagar span { color: #27ae60; }
+        
+        .card-mobile-footer {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #eee;
+        }
+        
+        .card-mobile-footer button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        
+        .card-mobile-footer .btn-ver {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .card-mobile-footer .btn-editar {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+        
+        .card-mobile-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: #636e72;
+        }
+        
+        .card-mobile-empty i {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            color: #dfe6e9;
+        }
+        
+        /* ===== CARDS PARA MODALES ===== */
+        .cards-modal-mobile {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            padding: 5px 0;
+        }
+        
+        .card-modal-item {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid #667eea;
+        }
+        
+        .card-modal-item.card-green { border-left-color: #22c55e; }
+        .card-modal-item.card-orange { border-left-color: #f59e0b; }
+        .card-modal-item.card-purple { border-left-color: #a855f7; }
+        .card-modal-item.card-blue { border-left-color: #3b82f6; }
+        .card-modal-item.card-red { border-left-color: #ef4444; }
+        .card-modal-item.card-modal-green { border-left-color: #22c55e; }
+        .card-modal-item.card-modal-orange { border-left-color: #f59e0b; }
+        .card-modal-item.card-modal-purple { border-left-color: #a855f7; }
+        .card-modal-item.card-modal-blue { border-left-color: #3b82f6; }
+        .card-modal-item.card-modal-red { border-left-color: #ef4444; }
+        .card-modal-item.card-modal-cyan { border-left-color: #06b6d4; }
+        
+        .card-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        
+        .card-modal-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #1f2937;
+        }
+        
+        .card-modal-badge {
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .card-modal-badge.activo { background: #dcfce7; color: #16a34a; }
+        .card-modal-badge.inactivo { background: #fee2e2; color: #dc2626; }
+        .card-modal-badge.pendiente { background: #fef3c7; color: #d97706; }
+        .card-modal-badge.aprobada { background: #dcfce7; color: #16a34a; }
+        .card-modal-badge.rechazada { background: #fee2e2; color: #dc2626; }
+        .card-modal-badge.success { background: #dcfce7; color: #16a34a; }
+        .card-modal-badge.danger { background: #fee2e2; color: #dc2626; }
+        .card-modal-badge.warning { background: #fef3c7; color: #d97706; }
+        .card-modal-badge.info { background: #dbeafe; color: #2563eb; }
+        
+        .card-modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .card-modal-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #4b5563;
+        }
+        
+        .card-modal-row .label {
+            color: #6b7280;
+        }
+        
+        .card-modal-row .value {
+            font-weight: 500;
+            color: #1f2937;
+            text-align: right;
+            max-width: 60%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .card-modal-row .value.money {
+            color: #059669;
+            font-weight: 700;
+        }
+        
+        .card-modal-row .value.money.negative {
+            color: #dc2626;
+        }
+        
+        .card-modal-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #f3f4f6;
+        }
+        
+        .card-modal-actions button {
+            flex: 1;
+            padding: 8px 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        
+        .card-modal-actions .btn-edit {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .card-modal-actions .btn-delete {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .card-modal-actions .btn-approve {
+            background: #22c55e;
+            color: white;
+        }
+        
+        .card-modal-actions .btn-reject {
+            background: #f59e0b;
+            color: white;
+        }
+        
+        .card-modal-actions .btn-view {
+            background: #8b5cf6;
+            color: white;
+        }
+        
+        .card-modal-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .card-modal-checkbox input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .cards-modal-empty {
+            text-align: center;
+            padding: 30px 20px;
+            color: #6b7280;
+        }
+        
+        .cards-modal-empty i {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #d1d5db;
+        }
+
+        /* ===== ESTILOS MODALES BASE ===== */
+        .modal-productos-admin {
+            max-width: 1200px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .modal-header-purple {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+        
+        .modal-body-productos {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        .productos-filtros-grid {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filtro-buscar {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .filtro-tienda {
+            min-width: 200px;
+        }
+        
+        .filtro-acciones {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .input-productos,
+        .select-productos {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 0.95rem;
+        }
+        
+        .productos-tabla-wrapper {
+            flex: 1;
+            overflow: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+        }
+        
+        .productos-tabla {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        .productos-tabla thead {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+        }
+        
+        .productos-tabla th,
+        .productos-tabla td {
+            padding: 12px 10px;
+            text-align: left;
+        }
+        
+        .productos-tabla tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .tabla-empty {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+        }
+        
+        .productos-resumen {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+        
+        /* Modal Anulaciones */
+        .modal-anulaciones {
+            max-width: 1100px;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .modal-header-red {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+        
+        .anulaciones-body {
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+        }
+        
+        .anulaciones-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .anulacion-tab-content {
+            flex: 1;
+            overflow: auto;
+            display: none;
+            flex-direction: column;
+        }
+        
+        .anulacion-tab-content.active {
+            display: flex;
+        }
+        
+        .anulacion-desc {
+            margin: 0 0 12px 0;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        
+        .anulaciones-table-wrapper {
+            flex: 1;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .anulaciones-table-wrapper table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: collapse;
+        }
+        
+        .anulaciones-table-wrapper thead {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+        
+        .anulaciones-table-wrapper th,
+        .anulaciones-table-wrapper td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .badge-count {
+            background: #fff;
+            color: #ef4444;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        
+        /* Tablets */
+        @media (min-width: 577px) and (max-width: 991px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .header-actions {
+                gap: 8px;
+            }
+            
+            .btn span {
+                display: inline;
+            }
+            
+            .tab-btn {
+                padding: 10px 16px;
+            }
+        }
+        
+        /* ===== MODALES RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            /* Modales fullscreen en móvil */
+            .modal-content,
+            .modal-productos-admin,
+            .modal-anulaciones,
+            .pagos-modal-fullscreen,
+            .wallet-modal-fullscreen,
+            .modal-large {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 100vh !important;
+                max-height: 100vh !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            
+            .modal-header {
+                padding: 12px 15px !important;
+            }
+            
+            .modal-header h2,
+            .modal-header h3 {
+                font-size: 1rem !important;
+            }
+            
+            .modal-body {
+                padding: 12px !important;
+                overflow-y: auto !important;
+            }
+            
+            .modal-footer {
+                padding: 10px 15px !important;
+            }
+            
+            /* Config tabs responsive */
+            .config-tabs {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 6px !important;
+            }
+            
+            .config-tab-btn {
+                flex: 1 1 45% !important;
+                padding: 10px 8px !important;
+                font-size: 0.75rem !important;
+                text-align: center !important;
+            }
+            
+            .config-tab-btn i {
+                display: block !important;
+                margin: 0 auto 4px !important;
+            }
+            
+            .config-actions {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+                margin-bottom: 15px !important;
+            }
+            
+            .config-actions .btn {
+                flex: 1 1 45% !important;
+                padding: 10px 12px !important;
+                font-size: 0.8rem !important;
+                justify-content: center !important;
+            }
+            
+            /* Wallet tabs responsive */
+            .wallet-tabs {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 6px !important;
+                padding: 10px !important;
+            }
+            
+            .wallet-tab {
+                flex: 1 1 100% !important;
+                padding: 10px !important;
+                font-size: 0.8rem !important;
+            }
+            
+            .wallet-tab-header {
+                flex-direction: column !important;
+                gap: 10px !important;
+                align-items: stretch !important;
+            }
+            
+            .wallet-admin-actions {
+                display: flex !important;
+                gap: 8px !important;
+            }
+            
+            .wallet-admin-actions .btn {
+                flex: 1 !important;
+            }
+            
+            /* Tablas en modales - scroll horizontal */
+            .pagos-tabla-container,
+            .wallet-table-container,
+            .ciudades-table-container,
+            .bodegas-table-container,
+            .anulaciones-table,
+            .anulaciones-table-wrapper {
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+            }
+            
+            .pagos-tabla,
+            .wallet-table,
+            .ciudades-table,
+            .bodegas-table,
+            .config-table,
+            .anulaciones-table table,
+            .anulaciones-table-wrapper table {
+                min-width: 350px !important;
+                font-size: 0.7rem !important;
+            }
+            
+            .pagos-tabla th,
+            .pagos-tabla td,
+            .wallet-table th,
+            .wallet-table td,
+            .ciudades-table th,
+            .ciudades-table td,
+            .anulaciones-table-wrapper th,
+            .anulaciones-table-wrapper td,
+            .config-table th,
+            .config-table td,
+            .anulaciones-table th,
+            .anulaciones-table td {
+                padding: 8px 6px !important;
+                white-space: nowrap !important;
+            }
+            
+            /* ===== PRODUCTOS MODAL RESPONSIVE ===== */
+            .modal-productos-admin {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 100vh !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            
+            .modal-body-productos {
+                padding: 12px !important;
+            }
+            
+            .productos-filtros-grid {
+                flex-direction: column !important;
+                gap: 10px !important;
+            }
+            
+            .filtro-buscar,
+            .filtro-tienda {
+                width: 100% !important;
+                min-width: unset !important;
+            }
+            
+            .filtro-acciones {
+                width: 100% !important;
+                justify-content: space-between !important;
+            }
+            
+            .filtro-acciones .btn,
+            .filtro-acciones .btn-exportar-admin {
+                flex: 1 !important;
+                padding: 10px 8px !important;
+                font-size: 0.8rem !important;
+            }
+            
+            .filtro-acciones span {
+                display: none !important;
+            }
+            
+            .productos-tabla-wrapper {
+                overflow: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+            }
+            
+            .productos-tabla {
+                min-width: 700px !important;
+                font-size: 0.75rem !important;
+            }
+            
+            .productos-tabla th,
+            .productos-tabla td {
+                padding: 8px 6px !important;
+                white-space: nowrap !important;
+            }
+            
+            .productos-resumen {
+                flex-direction: column !important;
+                gap: 5px !important;
+                font-size: 0.8rem !important;
+            }
+            
+            /* ===== ANULACIONES RESPONSIVE ===== */
+            .modal-anulaciones {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 100vh !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            
+            .anulaciones-body {
+                padding: 12px !important;
+            }
+            
+            .anulaciones-tabs {
+                flex-direction: column !important;
+                gap: 6px !important;
+            }
+            
+            .anulaciones-tabs .tab-btn {
+                width: 100% !important;
+                justify-content: center !important;
+                padding: 10px !important;
+            }
+            
+            .anulacion-desc {
+                font-size: 0.8rem !important;
+            }
+            
+            .anulaciones-table-wrapper {
+                overflow-x: auto !important;
+            }
+            
+            .anulaciones-table-wrapper table {
+                min-width: 350px !important;
+                font-size: 0.7rem !important;
+            }
+            
+            .anulaciones-table-wrapper th,
+            .anulaciones-table-wrapper td {
+                padding: 6px 4px !important;
+                white-space: nowrap !important;
+            }
+            
+            /* Filtros responsive */
+            .pagos-filtros,
+            .filtro-tiendas {
+                width: 100% !important;
+            }
+            
+            .pagos-filtro-grupo,
+            .filtro-input-container {
+                width: 100% !important;
+            }
+            
+            .pagos-filtro-grupo input,
+            .filtro-tiendas input {
+                width: 100% !important;
+            }
+            
+            /* Botones en tablas */
+            .btn-group {
+                flex-direction: column !important;
+                gap: 4px !important;
+            }
+            
+            .btn-sm {
+                padding: 6px 10px !important;
+                font-size: 0.7rem !important;
+            }
+            
+            /* Form grids en modales */
+            .form-grid,
+            .modal-body .form-grid {
+                grid-template-columns: 1fr !important;
+            }
+            
+            /* Modal ciudad/bodega/tienda/mensajero responsive */
+            #ciudadModal .modal-content,
+            #bodegaModal .modal-content,
+            #modalTienda .modal-content,
+            #mensajeroModal .modal-content,
+            #ajustarWalletModal .modal-content,
+            #modalEditarProductoAdmin .modal-content {
+                width: 95vw !important;
+                max-width: 95vw !important;
+                height: auto !important;
+                max-height: 90vh !important;
+                margin: 5vh auto !important;
+                border-radius: 12px !important;
+                overflow-y: auto !important;
+            }
+            
+            #bodegaModal div[style*="grid-template-columns: 1fr 1fr"],
+            #ciudadModal div[style*="grid-template-columns: 1fr 1fr"] {
+                grid-template-columns: 1fr !important;
+            }
+            
+            /* ===== CARDS EN MODALES PARA MÓVIL ===== */
+            /* Ocultar tablas de modales, mostrar cards */
+            .modal .tabla-desktop-only,
+            .liq-tabla-wrapper,
+            .pagos-tabla-container,
+            .wallet-table-container,
+            .bodegas-table-container,
+            .ciudades-table-container,
+            .config-tab-content .table-container,
+            #tab-ciudades .ciudades-table-container,
+            #tab-bodegas .bodegas-table-container,
+            #tab-tiendas .table-container,
+            #tab-mensajeros .table-container,
+            .ciudades-table,
+            .bodegas-table {
+                display: none !important;
+            }
+            
+            .cards-modal-mobile,
+            .cards-liquidacion-mobile,
+            .cards-pagos-mobile,
+            .cards-wallet-mobile,
+            .cards-config-mobile,
+            #cardsCiudadesMobile,
+            #cardsBodegasMobile,
+            #cardsTiendasMobile,
+            #cardsMensajerosMobile {
+                display: flex !important;
+            }
+        }
+        
+        /* Extra small devices */
+        @media (max-width: 400px) {
+            .config-tab-btn {
+                flex: 1 1 100% !important;
+            }
+            
+            .config-actions .btn {
+                flex: 1 1 100% !important;
+            }
+            
+            .modal-header h2,
+            .modal-header h3 {
+                font-size: 0.9rem !important;
+            }
         }
     </style>
 </head>
@@ -2533,6 +3790,20 @@
                         <option value="">⚪ Sin color</option>
                     </select>
                 </div>
+                <div class="filter-group">
+                    <label>Mensajero:</label>
+                    <select id="filtroMensajero">
+                        <option value="">Todos los mensajeros</option>
+                        <option value="sin_asignar">Sin asignar</option>
+                    </select>
+                </div>
+            </div>
+            <!-- Botón de asignación masiva de mensajero -->
+            <div class="batch-actions" id="batchActionsContainer" style="display: none; margin-top: 10px; padding: 10px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <span id="selectedCount" style="margin-right: 15px; font-weight: 500;">0 pedidos seleccionados</span>
+                <button type="button" id="btnAsignarMensajero" class="btn-accion" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;">
+                    <i class="fas fa-motorcycle"></i> Asignar Mensajero
+                </button>
             </div>
         </section>
 
@@ -2607,6 +3878,7 @@
                             <th>Tienda</th>
                             <th>Producto</th>
                             <th>Ciudad</th>
+                            <th>Mensajero</th>
                             <th>Valores</th>
                             <th>Estado</th>
                             <th>Fecha de Entrega</th>
@@ -2622,6 +3894,9 @@
                     </tbody>
                 </table>
             </div>
+            
+            <!-- Cards móviles -->
+            <div class="cards-pedidos-mobile" id="cardsPedidosMobile"></div>
             
             <!-- Paginación -->
             <div class="pagination-container">
@@ -2717,6 +3992,12 @@
                         <label for="ciudad">Ciudad:</label>
                         <select id="ciudad" name="ciudad" required>
                             <option value="">Seleccionar ciudad</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="mensajeroFormGroup" style="display: none;">
+                        <label for="mensajeroSelect">Mensajero:</label>
+                        <select id="mensajeroSelect" name="mensajero_id">
+                            <option value="">Sin asignar</option>
                         </select>
                     </div>
                 </div>
@@ -2816,6 +4097,33 @@
             </div>
             <div id="detalleContent" class="modal-body"></div>
         </div>
+
+    <!-- Modal para asignar mensajero masivamente -->
+    <div id="asignarMensajeroModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white;">
+                <h2><i class="fas fa-motorcycle"></i> Asignar Mensajero</h2>
+                <span class="close" id="closeAsignarMensajeroModal" style="color: white;">&times;</span>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <p id="asignarMensajeroInfo" style="margin-bottom: 15px; color: #64748b;">
+                    Selecciona el mensajero para asignar a los pedidos seleccionados.
+                </p>
+                <div class="form-group">
+                    <label for="mensajeroAsignarSelect" style="font-weight: 600; margin-bottom: 8px; display: block;">Mensajero:</label>
+                    <select id="mensajeroAsignarSelect" style="width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
+                        <option value="">Seleccionar mensajero...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer" style="padding: 15px 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" class="btn btn-secondary" id="btnCancelarAsignarMensajero">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmarAsignarMensajero" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); border: none;">
+                    <i class="fas fa-check"></i> Asignar
+                </button>
+            </div>
+        </div>
+    </div>
     </div>
 
     <!-- Modal para importar archivos -->
@@ -2985,91 +4293,95 @@
 
     <!-- Modal Liquidación -->
     <div id="liquidacionModal" class="modal">
-        <div class="modal-content" style="width: calc(100vw - 40px) !important; max-width: none !important; height: calc(100vh - 40px) !important; max-height: none !important; margin: 20px auto !important; display: flex; flex-direction: column;">
-            <div class="modal-header" style="padding: 15px 25px; flex-shrink: 0;">
-                <h2 style="font-size: 1.2rem;"><i class="fas fa-coins"></i> Liquidación de Pedidos Entregados</h2>
+        <div class="modal-content modal-liquidacion">
+            <div class="modal-header modal-header-yellow">
+                <h2><i class="fas fa-coins"></i> Liquidación de Pedidos Entregados</h2>
                 <span class="close" id="closeLiquidacionModal">&times;</span>
             </div>
-            <div class="modal-body" style="padding: 15px 25px; flex: 1; overflow: auto; display: flex; flex-direction: column;">
-                <p style="font-size: 0.95rem; margin-bottom: 12px;">Se muestran los pedidos en estado <strong>entregada</strong> pendientes de liquidación.</p>
+            <div class="modal-body modal-body-liquidacion">
+                <p class="liq-descripcion">Se muestran los pedidos en estado <strong>entregada</strong> pendientes de liquidación.</p>
 
-                <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap;">
+                <div class="liq-soporte-row">
                     <input type="file" id="liqSoporteArchivo" accept="image/*" style="display:none;" />
                     <button type="button" class="btn btn-outline-primary" id="btnSubirSoporte">
                         <i class="fas fa-upload"></i> Subir soporte
                     </button>
-                    <span id="liqSoporteNombre" style="font-size: 0.95rem; color: #6b7280;">Sin soporte</span>
+                    <span id="liqSoporteNombre" class="liq-soporte-nombre">Sin soporte</span>
                 </div>
 
-                <div class="liq-summary" style="margin: 12px 0; gap: 12px;">
-                    <div class="liq-card liq-card-blue" style="padding: 12px 18px;">
-                        <span style="font-size: 0.85rem;">Guías</span>
-                        <strong id="liqTotalGuias" style="font-size: 1.3rem;">0</strong>
+                <div class="liq-summary">
+                    <div class="liq-card liq-card-blue">
+                        <span>Guías</span>
+                        <strong id="liqTotalGuias">0</strong>
                     </div>
-                    <div class="liq-card liq-card-green" style="padding: 12px 18px;">
-                        <span style="font-size: 0.85rem;">Recaudo</span>
-                        <strong id="liqTotalRecaudo" style="font-size: 1.3rem;">$0</strong>
+                    <div class="liq-card liq-card-green">
+                        <span>Recaudo</span>
+                        <strong id="liqTotalRecaudo">$0</strong>
                     </div>
-                    <div class="liq-card liq-card-orange" style="padding: 12px 18px;">
-                        <span style="font-size: 0.85rem;">A pagar Bodega</span>
-                        <strong id="liqTotalBodega" style="font-size: 1.3rem;">$0</strong>
+                    <div class="liq-card liq-card-orange">
+                        <span>A pagar Bodega</span>
+                        <strong id="liqTotalBodega">$0</strong>
                     </div>
-                    <div class="liq-card liq-card-purple" style="padding: 12px 18px;">
-                        <span style="font-size: 0.85rem;">Ganancia Tiendas</span>
-                        <strong id="liqTotalTienda" style="font-size: 1.3rem;">$0</strong>
+                    <div class="liq-card liq-card-purple">
+                        <span>Ganancia Tiendas</span>
+                        <strong id="liqTotalTienda">$0</strong>
                     </div>
-                    <div class="liq-card" style="padding: 12px 18px; background: linear-gradient(135deg, #0ea5e9, #0284c7);">
-                        <span style="font-size: 0.85rem;">Dropshipping</span>
-                        <strong id="liqTotalDropshipping" style="font-size: 1.3rem;">$0</strong>
+                    <div class="liq-card liq-card-cyan">
+                        <span>Dropshipping</span>
+                        <strong id="liqTotalDropshipping">$0</strong>
                     </div>
-                    <div class="liq-card liq-card-dark" style="padding: 12px 18px;">
-                        <span style="font-size: 0.85rem;">Ganancia</span>
-                        <strong id="liqTotalGanancia" style="font-size: 1.3rem;">$0</strong>
+                    <div class="liq-card liq-card-dark">
+                        <span>Ganancia</span>
+                        <strong id="liqTotalGanancia">$0</strong>
                     </div>
                 </div>
 
-                <div style="margin: 6px 0 14px 0; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                    <div style="background: #f8fafc; padding: 10px 12px; font-weight: 600;">
+                <div class="liq-dropship-section">
+                    <div class="liq-dropship-header">
                         Resumen Dropshipping (por tienda dueña)
                     </div>
-                    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-                        <thead style="background: #f1f5f9;">
+                    <table class="liq-tabla-dropship">
+                        <thead>
                             <tr>
-                                <th style="padding: 10px 12px; text-align: left;">Tienda dueña</th>
-                                <th style="padding: 10px 12px; text-align: right;">Total</th>
+                                <th class="text-left">Tienda dueña</th>
+                                <th class="text-right">Total</th>
                             </tr>
                         </thead>
                         <tbody id="liqDropshippingTabla">
-                            <tr><td colspan="2" style="padding: 12px; text-align: center;">Sin dropshipping</td></tr>
+                            <tr><td colspan="2" class="text-center">Sin dropshipping</td></tr>
                         </tbody>
                     </table>
                 </div>
 
-                <div style="flex: 1; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; min-height: 200px;">
-                    <table style="width: 100%; border-collapse: collapse; font-size: 0.95rem;">
-                        <thead style="position: sticky; top: 0; background: #f1f5f9;">
+                <div class="liq-tabla-wrapper">
+                    <table class="liq-tabla-principal">
+                        <thead>
                             <tr>
-                                <th style="padding: 12px; text-align: left; width: 50px;">Sel</th>
-                                <th style="padding: 12px; text-align: left;">Guía</th>
-                                <th style="padding: 12px; text-align: left;">Cliente</th>
-                                <th style="padding: 12px; text-align: left;">Celular</th>
-                                <th style="padding: 12px; text-align: left;">Producto</th>
-                                <th style="padding: 12px; text-align: right;">Recaudo</th>
-                                <th style="padding: 12px; text-align: right;">V.Tienda</th>
-                                <th style="padding: 12px; text-align: right;">C.Bodega</th>
-                                <th style="padding: 12px; text-align: right;">Dropshipping</th>
-                                <th style="padding: 12px; text-align: right;">Gan.Tienda</th>
-                                <th style="padding: 12px; text-align: right;">Pagar Bodega</th>
-                                <th style="padding: 12px; text-align: right;">Gan.Plat.</th>
+                                <th class="col-sel">Sel</th>
+                                <th class="col-guia">Guía</th>
+                                <th class="col-cliente hide-mobile-sm">Cliente</th>
+                                <th class="col-mensajero hide-mobile">Mensajero</th>
+                                <th class="col-celular">Celular</th>
+                                <th class="col-producto">Producto</th>
+                                <th class="col-recaudo text-right">Recaudo</th>
+                                <th class="col-vtienda text-right hide-mobile">V.Tienda</th>
+                                <th class="col-cbodega text-right hide-mobile">C.Bodega</th>
+                                <th class="col-drop text-right hide-mobile">Dropshipping</th>
+                                <th class="col-gantienda text-right hide-mobile">Gan.Tienda</th>
+                                <th class="col-pagarbodega text-right hide-mobile">Pagar Bodega</th>
+                                <th class="col-ganplat text-right hide-mobile">Gan.Plat.</th>
                             </tr>
                         </thead>
                         <tbody id="liquidacionTabla">
-                            <tr><td colspan="12" style="padding: 20px; text-align: center;">Cargando...</td></tr>
+                            <tr><td colspan="13" class="text-center">Cargando...</td></tr>
                         </tbody>
                     </table>
                 </div>
+                
+                <!-- Cards para móvil -->
+                <div class="cards-modal-mobile cards-liquidacion-mobile" id="cardsLiquidacionMobile"></div>
             </div>
-            <div class="modal-footer" style="padding: 15px 25px; flex-shrink: 0;">
+            <div class="modal-footer modal-footer-liquidacion">
                 <button type="button" class="btn btn-secondary" id="btnCerrarLiquidacion">Cerrar</button>
                 <button type="button" class="btn btn-primary" id="btnProcesarLiquidacion">
                     <i class="fas fa-paper-plane"></i> Enviar a Pagos
@@ -3148,15 +4460,15 @@
                             <tr>
                                 <th>Código</th>
                                 <th>Bodega</th>
-                                <th>Fecha</th>
-                                <th class="text-center">Guías</th>
+                                <th class="hide-mobile-sm">Fecha</th>
+                                <th class="text-center hide-mobile">Guías</th>
                                 <th class="text-right">Recaudo</th>
-                                <th class="text-right">V.Bodega</th>
-                                <th class="text-right">V.Tienda</th>
-                                <th class="text-right">Dropshipping</th>
-                                <th class="text-right">Ganancia</th>
+                                <th class="text-right hide-mobile">V.Bodega</th>
+                                <th class="text-right hide-mobile">V.Tienda</th>
+                                <th class="text-right hide-mobile">Dropshipping</th>
+                                <th class="text-right hide-mobile">Ganancia</th>
                                 <th class="text-center">Estado</th>
-                                <th class="text-center">Soporte</th>
+                                <th class="text-center hide-mobile-sm">Soporte</th>
                                 <th class="text-center">Acción</th>
                             </tr>
                         </thead>
@@ -3165,6 +4477,9 @@
                         </tbody>
                     </table>
                 </div>
+                
+                <!-- Cards para móvil -->
+                <div class="cards-modal-mobile cards-pagos-mobile" id="cardsPagosMobile"></div>
             </div>
             <div class="modal-footer pagos-footer">
                 <button type="button" class="btn btn-secondary" id="btnCerrarPagos">
@@ -3233,6 +4548,8 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Cards para móvil -->
+                    <div class="cards-modal-mobile cards-wallet-mobile" id="cardsWalletAdminMobile"></div>
                 </div>
 
                 <!-- Tab: Wallet por Tienda -->
@@ -3260,6 +4577,8 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Cards para móvil -->
+                    <div class="cards-modal-mobile cards-wallet-mobile" id="cardsWalletTiendasMobile"></div>
                 </div>
                 
                 <!-- Tab: Historial de Ajustes -->
@@ -3290,6 +4609,8 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Cards para móvil -->
+                    <div class="cards-modal-mobile cards-wallet-mobile" id="cardsHistorialAjustesMobile"></div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -3400,6 +4721,9 @@
                     <button class="config-tab-btn" data-tab="tiendas" id="tabTiendasBtn">
                         <i class="fas fa-store"></i> Tiendas
                     </button>
+                    <button class="config-tab-btn" data-tab="mensajeros" id="tabMensajerosBtn">
+                        <i class="fas fa-motorcycle"></i> Mensajeros
+                    </button>
                     <button class="config-tab-btn" data-tab="general" id="tabGeneralBtn">
                         <i class="fas fa-cogs"></i> General
                     </button>
@@ -3436,6 +4760,8 @@
                             <tbody id="ciudadesTableBody"></tbody>
                         </table>
                     </div>
+                    <!-- Cards para móvil -->
+                    <div class="cards-modal-mobile cards-config-mobile" id="cardsCiudadesMobile"></div>
 
                     <div id="importarCiudades" class="import-section" style="display: none;">
                         <div class="section-header">
@@ -3483,6 +4809,8 @@
                             <tbody id="bodegasTableBody"></tbody>
                         </table>
                     </div>
+                    <!-- Cards para móvil -->
+                    <div class="cards-modal-mobile cards-config-mobile" id="cardsBodegasMobile"></div>
                 </div>
 
                 <!-- Tab Tiendas -->
@@ -3526,6 +4854,52 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Cards para móvil -->
+                    <div class="cards-modal-mobile cards-config-mobile" id="cardsTiendasMobile"></div>
+                </div>
+
+                <!-- Tab Mensajeros -->
+                <div id="tab-mensajeros" class="config-tab-content">
+                    <div class="section-header">
+                        <h3><i class="fas fa-motorcycle"></i> Gestion de Mensajeros</h3>
+                    </div>
+
+                    <div class="config-actions">
+                        <button type="button" class="btn btn-primary" id="btnCrearMensajero">
+                            <i class="fas fa-plus"></i> Registrar Mensajero
+                        </button>
+                    </div>
+
+                    <div class="filtro-tiendas">
+                        <div class="form-group">
+                            <label for="filtroMensajeros"><i class="fas fa-search"></i> Buscar mensajero</label>
+                            <div class="filtro-input-container">
+                                <input type="text" id="filtroMensajeros" placeholder="Buscar por nombre, cedula o correo..." autocomplete="off">
+                                <i class="fas fa-search filtro-search-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="config-table" id="tablaMensajeros">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Cedula</th>
+                                    <th>Telefono</th>
+                                    <th>Correo</th>
+                                    <th>Bodega</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="7" class="text-center">No hay mensajeros registrados</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Cards para móvil -->
+                    <div class="cards-modal-mobile cards-config-mobile" id="cardsMensajerosMobile"></div>
                 </div>
 
                 <!-- Tab General -->
@@ -3699,6 +5073,74 @@
                 <button type="button" class="btn btn-secondary" id="btnCancelarBodegaModal">Cancelar</button>
                 <button type="button" class="btn btn-primary" id="btnGuardarBodegaModal">
                     <i class="fas fa-save"></i> Crear Bodega
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Mensajero -->
+    <div id="mensajeroModal" class="modal">
+        <div class="modal-content" style="max-width: 620px;">
+            <div class="modal-header">
+                <h3 id="tituloModalMensajero"><i class="fas fa-motorcycle"></i> Nuevo Mensajero</h3>
+                <span class="close" id="cerrarMensajeroModalX">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="mensajeroModalForm">
+                    <input type="hidden" id="mensajeroIdModal" value="">
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="mensajeroNombreModal">Nombre:</label>
+                            <input type="text" id="mensajeroNombreModal" required placeholder="Ej: Juan Perez">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="mensajeroCedulaModal">Cedula:</label>
+                            <input type="text" id="mensajeroCedulaModal" placeholder="Ej: 12345678">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="mensajeroTelefonoModal">Telefono:</label>
+                            <input type="text" id="mensajeroTelefonoModal" placeholder="Ej: 3001234567">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="mensajeroEmailModal">Correo:</label>
+                            <input type="email" id="mensajeroEmailModal" required placeholder="ej: mensajero@logistica.com">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="mensajeroBodegaModal">Bodega:</label>
+                            <select id="mensajeroBodegaModal" required>
+                                <option value="">Selecciona una bodega</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="mensajeroPasswordModal">Contrasena:</label>
+                            <input type="password" id="mensajeroPasswordModal" placeholder="Contrasena">
+                            <small id="mensajeroPasswordHint" style="color: #888; display: none;">Dejar vacio para mantener la actual</small>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 20px; align-items: center;">
+                        <label style="display: flex; gap: 8px; align-items: center;">
+                            <input type="checkbox" id="mensajeroPasswordTemporal">
+                            Contrasena temporal
+                        </label>
+                        <label style="display: flex; gap: 8px; align-items: center;">
+                            <input type="checkbox" id="mensajeroActivo" checked>
+                            Activo
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelarMensajeroModal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarMensajeroModal">
+                    <i class="fas fa-save"></i> Guardar
                 </button>
             </div>
         </div>
@@ -3989,60 +5431,60 @@
 
     <!-- ===== MODAL PRODUCTOS ADMIN ===== -->
     <div id="modalProductosAdmin" class="modal">
-        <div class="modal-content" style="max-width: 1200px; height: 90vh; display: flex; flex-direction: column;">
-            <div class="modal-header" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+        <div class="modal-content modal-productos-admin">
+            <div class="modal-header modal-header-purple">
                 <h2><i class="fas fa-boxes-stacked"></i> Gestión de Productos</h2>
                 <span class="close" id="closeProductosAdmin">&times;</span>
             </div>
-            <div class="modal-body" style="flex: 1; overflow: hidden; display: flex; flex-direction: column; padding: 20px;">
+            <div class="modal-body modal-body-productos">
                 <!-- Filtros -->
-                <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
-                    <div style="flex: 1; min-width: 200px;">
-                        <input type="text" id="buscarProductoAdmin" placeholder="🔍 Buscar producto..." style="width: 100%; padding: 12px 16px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 0.95rem;">
+                <div class="productos-filtros-grid">
+                    <div class="filtro-buscar">
+                        <input type="text" id="buscarProductoAdmin" placeholder="🔍 Buscar producto..." class="input-productos">
                     </div>
-                    <div style="min-width: 200px;">
-                        <select id="filtroTiendaProductos" style="width: 100%; padding: 12px 16px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 0.95rem;">
+                    <div class="filtro-tienda">
+                        <select id="filtroTiendaProductos" class="select-productos">
                             <option value="">Todas las tiendas</option>
                         </select>
                     </div>
-                    <div style="display: flex; gap: 10px;">
+                    <div class="filtro-acciones">
                         <button class="btn btn-success" onclick="window.pedidosManager.cargarProductosAdmin()">
-                            <i class="fas fa-sync-alt"></i> Actualizar
+                            <i class="fas fa-sync-alt"></i> <span>Actualizar</span>
                         </button>
                         <button class="btn-exportar-admin" onclick="window.pedidosManager.exportarProductosAdmin()">
-                            <i class="fas fa-file-excel"></i> Exportar Stock
+                            <i class="fas fa-file-excel"></i> <span>Exportar</span>
                         </button>
                     </div>
                 </div>
                 
                 <!-- Tabla de productos -->
-                <div style="flex: 1; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 12px;">
-                    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-                        <thead style="position: sticky; top: 0; background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white;">
+                <div class="productos-tabla-wrapper">
+                    <table class="productos-tabla">
+                        <thead>
                             <tr>
-                                <th style="padding: 14px 12px; text-align: left;">Foto</th>
-                                <th style="padding: 14px 12px; text-align: left;">ID</th>
-                                <th style="padding: 14px 12px; text-align: left;">Producto</th>
-                                <th style="padding: 14px 12px; text-align: left;">Tienda</th>
-                                <th style="padding: 14px 12px; text-align: right;">Costo</th>
-                                <th style="padding: 14px 12px; text-align: right;">Precio</th>
-                                <th style="padding: 14px 12px; text-align: center;">Dropshipping</th>
-                                <th style="padding: 14px 12px; text-align: center;">Stock</th>
-                                <th style="padding: 14px 12px; text-align: center;">Estado</th>
-                                <th style="padding: 14px 12px; text-align: center;">Acciones</th>
+                                <th>Foto</th>
+                                <th>ID</th>
+                                <th>Producto</th>
+                                <th>Tienda</th>
+                                <th>Costo</th>
+                                <th>Precio</th>
+                                <th>Drop</th>
+                                <th>Stock</th>
+                                <th>Estado</th>
+                                <th>Acc.</th>
                             </tr>
                         </thead>
                         <tbody id="tablaProductosAdmin">
-                            <tr><td colspan="10" style="text-align: center; padding: 40px; color: #9ca3af;">Cargando productos...</td></tr>
+                            <tr><td colspan="10" class="tabla-empty">Cargando productos...</td></tr>
                         </tbody>
                     </table>
                 </div>
                 
                 <!-- Resumen -->
-                <div id="resumenProductosAdmin" style="margin-top: 15px; display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.9rem; color: #6b7280;">
-                    <span><strong>Total productos:</strong> <span id="totalProductosAdmin">0</span></span>
+                <div class="productos-resumen">
+                    <span><strong>Total:</strong> <span id="totalProductosAdmin">0</span></span>
                     <span><strong>Activos:</strong> <span id="productosActivosAdmin">0</span></span>
-                    <span><strong>Con dropshipping:</strong> <span id="productosDropAdmin">0</span></span>
+                    <span><strong>Dropshipping:</strong> <span id="productosDropAdmin">0</span></span>
                 </div>
             </div>
             <div class="modal-footer">
@@ -4134,16 +5576,16 @@
 
     <!-- ===== MODAL ANULACIONES PENDIENTES ===== -->
     <div id="modalAnulaciones" class="modal">
-        <div class="modal-content" style="max-width: 1100px; height: 80vh; display: flex; flex-direction: column;">
-            <div class="modal-header" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
+        <div class="modal-content modal-anulaciones">
+            <div class="modal-header modal-header-red">
                 <h2><i class="fas fa-ban"></i> Gestión de Anulaciones</h2>
                 <span class="close" id="closeAnulaciones">&times;</span>
             </div>
-            <div class="modal-body" style="padding: 20px; overflow: hidden; display: flex; flex-direction: column; gap: 12px;">
+            <div class="modal-body anulaciones-body">
                 <!-- Pestañas -->
-                <div class="anulaciones-tabs" style="display: flex; gap: 8px; margin-bottom: 8px;">
+                <div class="anulaciones-tabs">
                     <button class="tab-btn anulacion-tab active" data-tab="pendientes" id="tabAnulacionesPendientes">
-                        <i class="fas fa-clock"></i> Pendientes <span id="badgePendientes" class="badge-count" style="background: #fff; color: #ef4444; padding: 2px 8px; border-radius: 12px; font-size: 12px; margin-left: 5px;">0</span>
+                        <i class="fas fa-clock"></i> Pendientes <span id="badgePendientes" class="badge-count">0</span>
                     </button>
                     <button class="tab-btn anulacion-tab" data-tab="historial" id="tabAnulacionesHistorial">
                         <i class="fas fa-history"></i> Historial
@@ -4151,13 +5593,13 @@
                 </div>
                 
                 <!-- Contenido Pendientes -->
-                <div id="anulacionesPendientesContent" class="anulacion-tab-content active" style="flex: 1; overflow: auto; display: flex; flex-direction: column;">
-                    <p style="margin: 0 0 12px 0; color: #6b7280;">Revisa y aprueba/rechaza las solicitudes de anulación enviadas por las tiendas.</p>
-                    <div class="anulaciones-table" style="flex: 1; overflow: auto;">
+                <div id="anulacionesPendientesContent" class="anulacion-tab-content active">
+                    <p class="anulacion-desc">Revisa y aprueba/rechaza las solicitudes de anulación.</p>
+                    <div class="anulaciones-table-wrapper">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Pedido/Guía</th>
+                                    <th>Pedido</th>
                                     <th>Cliente</th>
                                     <th>Ciudad</th>
                                     <th>Tienda</th>
@@ -4167,30 +5609,30 @@
                                 </tr>
                             </thead>
                             <tbody id="tablaAnulacionesPendientes">
-                                <tr><td colspan="7" style="text-align:center; padding: 20px;">Cargando solicitudes...</td></tr>
+                                <tr><td colspan="7" class="tabla-empty">Cargando...</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
                 
                 <!-- Contenido Historial -->
-                <div id="anulacionesHistorialContent" class="anulacion-tab-content" style="flex: 1; overflow: auto; display: none; flex-direction: column;">
-                    <p style="margin: 0 0 12px 0; color: #6b7280;">Historial de solicitudes de anulación procesadas.</p>
-                    <div class="anulaciones-table" style="flex: 1; overflow: auto;">
+                <div id="anulacionesHistorialContent" class="anulacion-tab-content">
+                    <p class="anulacion-desc">Historial de solicitudes procesadas.</p>
+                    <div class="anulaciones-table-wrapper">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Pedido/Guía</th>
+                                    <th>Pedido</th>
                                     <th>Cliente</th>
                                     <th>Tienda</th>
                                     <th>Motivo</th>
                                     <th>Estado</th>
-                                    <th>Fecha Resp.</th>
-                                    <th>Observaciones</th>
+                                    <th>Fecha</th>
+                                    <th>Obs.</th>
                                 </tr>
                             </thead>
                             <tbody id="tablaAnulacionesHistorial">
-                                <tr><td colspan="7" style="text-align:center; padding: 20px;">Cargando historial...</td></tr>
+                                <tr><td colspan="7" class="tabla-empty">Cargando...</td></tr>
                             </tbody>
                         </table>
                     </div>

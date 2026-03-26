@@ -7,6 +7,7 @@ DROP TABLE IF EXISTS usuario_tienda CASCADE;
 DROP TABLE IF EXISTS historial_estados CASCADE;
 DROP TABLE IF EXISTS novedades CASCADE;
 DROP TABLE IF EXISTS pedidos CASCADE;
+DROP TABLE IF EXISTS mensajeros CASCADE;
 DROP TABLE IF EXISTS usuariosBodega CASCADE;
 DROP TABLE IF EXISTS ciudades_flete CASCADE;
 
@@ -59,6 +60,22 @@ CREATE TABLE usuario_tienda (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 🏍️ TABLA MENSAJEROS (usuarios de reparto)
+CREATE TABLE mensajeros (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(120) NOT NULL,
+    cedula VARCHAR(50) UNIQUE,
+    telefono VARCHAR(20),
+    email VARCHAR(120) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    bodega_id INTEGER REFERENCES usuariosBodega(id) ON DELETE SET NULL,
+    activo BOOLEAN DEFAULT true,
+    password_temporal BOOLEAN DEFAULT false,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    ultimo_login TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 📦 TABLA PEDIDOS
 CREATE TABLE pedidos (
     id VARCHAR(50) PRIMARY KEY,
@@ -81,6 +98,7 @@ CREATE TABLE pedidos (
     fecha_entrega TIMESTAMP,
     usuario_id INTEGER REFERENCES usuariosBodega(id) ON DELETE SET NULL,
     tienda_id INTEGER REFERENCES usuario_tienda(id) ON DELETE SET NULL, -- Nueva relación con tienda
+    mensajero_id INTEGER REFERENCES mensajeros(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -138,6 +156,9 @@ CREATE INDEX idx_pedidos_guia ON pedidos(guia);
 CREATE INDEX idx_pedidos_cliente ON pedidos(cliente);
 CREATE INDEX idx_usuarios_email ON usuariosBodega(email);
 CREATE INDEX idx_usuarios_ciudad ON usuariosBodega(id_Ciudad);
+CREATE INDEX idx_mensajeros_email ON mensajeros(email);
+CREATE INDEX idx_mensajeros_bodega_id ON mensajeros(bodega_id);
+CREATE INDEX idx_pedidos_mensajero_id ON pedidos(mensajero_id);
 CREATE INDEX idx_liquidaciones_estado ON liquidaciones(estado);
 CREATE INDEX idx_liquidacion_pedidos_pedido_id ON liquidacion_pedidos(pedido_id);
 
@@ -153,6 +174,7 @@ $$ language 'plpgsql';
 CREATE TRIGGER update_ciudades_updated_at BEFORE UPDATE ON ciudades_flete FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 CREATE TRIGGER update_usuarios_updated_at BEFORE UPDATE ON usuariosBodega FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 CREATE TRIGGER update_pedidos_updated_at BEFORE UPDATE ON pedidos FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
+CREATE TRIGGER update_mensajeros_updated_at BEFORE UPDATE ON mensajeros FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 
 -- 🎯 TRIGGER PARA AUTO-LLENAR NOMBRE DE USUARIO desde ciudades_flete
 CREATE OR REPLACE FUNCTION auto_fill_usuario_nombre()

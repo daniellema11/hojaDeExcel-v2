@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; connect-src 'self' http://localhost:3000;">
+    <title>Mensajero - Logistica Ultima Milla</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0ea5e9 0%, #1e3a8a 100%);
+            min-height: 100vh;
+            color: #0f172a;
+        }
+
+        /* ===== HEADER RESPONSIVE ===== */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #0ea5e9, #1e40af);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .logo-text h1 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .logo-text span { 
+            font-size: 0.7rem; 
+            color: #64748b;
+            display: none;
+        }
+
+        .user-area {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            padding: 6px 10px;
+            border-radius: 999px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            font-size: 0.75rem;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            color: #fff;
+        }
+
+        /* ===== CONTAINER RESPONSIVE ===== */
+        .container {
+            max-width: 1200px;
+            margin: 12px auto;
+            padding: 0 10px 80px;
+        }
+
+        .panel {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            padding: 16px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 10px;
+            background: #f1f5f9;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: #fff;
+        }
+
+        .filters {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .filters input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        /* ===== TABLA (oculta en móvil) ===== */
+        .table-container {
+            display: none;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .estado {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .estado.entregada { background: #dcfce7; color: #166534; }
+        .estado.novedad { background: #ffedd5; color: #9a3412; }
+        .estado.reparto { background: #dbeafe; color: #1d4ed8; }
+        .estado.gestionada { background: #e2e8f0; color: #475569; }
+        .estado.solucionado { background: #e0f2fe; color: #0369a1; }
+
+        .acciones {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            border: none;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 6px 10px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .btn-action.entregar { background: #22c55e; color: #fff; }
+        .btn-action.novedad { background: #f97316; color: #fff; }
+        .btn-action.llamar { background: #0ea5e9; color: #fff; }
+        .btn-action.whatsapp { background: #10b981; color: #fff; }
+
+        .empty {
+            text-align: center;
+            padding: 30px 10px;
+            color: #64748b;
+        }
+
+        /* ===== CARDS PARA MÓVIL ===== */
+        .cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .pedido-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .card-guia {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #1e40af;
+        }
+
+        .card-body {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .card-row {
+            display: flex;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .card-row i {
+            width: 18px;
+            color: #64748b;
+            flex-shrink: 0;
+        }
+
+        .card-row span {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .card-cliente {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .card-recaudo {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #16a34a;
+            background: #dcfce7;
+            padding: 6px 12px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .card-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .card-actions .btn-action {
+            padding: 10px 12px;
+            font-size: 0.8rem;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .card-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+
+        .card-empty i {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            color: #cbd5e1;
+        }
+
+        /* ===== MODAL RESPONSIVE ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: #fff;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+
+        .modal-header h3 { 
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal textarea {
+            width: 100%;
+            min-height: 120px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            resize: vertical;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        /* ===== MEDIA QUERIES ===== */
+        
+        /* Tablets pequeñas y móviles grandes */
+        @media (min-width: 480px) {
+            .filters {
+                flex-direction: row;
+            }
+            
+            .card-actions {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* Tablets */
+        @media (min-width: 768px) {
+            .header {
+                padding: 16px 24px;
+            }
+            
+            .logo-text h1 {
+                font-size: 1.2rem;
+            }
+            
+            .logo-text span {
+                display: block;
+            }
+            
+            .user-pill {
+                max-width: none;
+                font-size: 0.85rem;
+            }
+            
+            .container {
+                margin: 20px auto;
+                padding: 0 20px 40px;
+            }
+            
+            .panel {
+                padding: 20px;
+            }
+            
+            /* Mostrar tabla, ocultar cards */
+            .table-container {
+                display: block;
+            }
+            
+            .cards-container {
+                display: none;
+            }
+        }
+
+        /* Desktop */
+        @media (min-width: 1024px) {
+            .logo-icon {
+                width: 44px;
+                height: 44px;
+                font-size: 20px;
+            }
+            
+            .container {
+                margin: 24px auto;
+            }
+        }
+
+        /* ===== PANEL GANANCIAS ===== */
+        .panel-ganancias {
+            display: none;
+        }
+
+        .panel-ganancias.active {
+            display: block;
+        }
+
+        .panel-pedidos {
+            display: block;
+        }
+
+        .panel-pedidos.hidden {
+            display: none;
+        }
+
+        .ganancias-header {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .ganancias-filtros {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filtro-btn {
+            padding: 8px 16px;
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filtro-btn:hover {
+            border-color: #0ea5e9;
+            color: #0ea5e9;
+        }
+
+        .filtro-btn.active {
+            background: linear-gradient(135deg, #0ea5e9, #1e40af);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .ganancias-resumen {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .resumen-card {
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .resumen-card.total {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #fff;
+            grid-column: span 2;
+        }
+
+        .resumen-card .numero {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .resumen-card .label {
+            font-size: 0.75rem;
+            opacity: 0.9;
+        }
+
+        .ganancias-lista {
+            margin-top: 20px;
+        }
+
+        .ganancias-dia {
+            background: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .ganancias-dia-header {
+            background: linear-gradient(135deg, #1e40af, #0ea5e9);
+            color: #fff;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .ganancias-dia-header .fecha {
+            font-weight: 600;
+        }
+
+        .ganancias-dia-header .monto {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .ganancias-dia-body {
+            padding: 12px;
+        }
+
+        .ganancia-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .ganancia-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .ganancia-info {
+            flex: 1;
+        }
+
+        .ganancia-info .guia {
+            font-weight: 600;
+            color: #1e40af;
+            font-size: 0.85rem;
+        }
+
+        .ganancia-info .cliente {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .ganancia-monto {
+            font-weight: 700;
+            color: #16a34a;
+            font-size: 1rem;
+            background: #dcfce7;
+            padding: 6px 12px;
+            border-radius: 8px;
+        }
+
+        .empty-ganancias {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+
+        .empty-ganancias i {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            color: #cbd5e1;
+        }
+
+        @media (min-width: 480px) {
+            .ganancias-resumen {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .resumen-card.total {
+                grid-column: span 1;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .ganancias-header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon"><i class="fas fa-motorcycle"></i></div>
+            <div class="logo-text">
+                <h1>Modulo Mensajeros</h1>
+                <span>Logistica Ultima Milla</span>
+            </div>
+        </div>
+        <div class="user-area">
+            <div class="user-pill" id="userInfo"></div>
+            <button class="btn btn-danger" id="btnCerrarSesion"><i class="fas fa-sign-out-alt"></i> Salir</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="panel">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="pendientes">Pendientes</button>
+                <button class="tab-btn" data-tab="entregadas">Entregadas</button>
+                <button class="tab-btn" data-tab="ganancias">💰 Ganancias</button>
+            </div>
+            
+            <!-- Panel de Pedidos -->
+            <div class="panel-pedidos" id="panelPedidos">
+                <div class="filters">
+                    <input type="text" id="searchInput" placeholder="Buscar por guia, cliente o direccion...">
+                    <input type="text" id="searchProducto" placeholder="Buscar por producto...">
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead id="tablaHeader">
+                            <tr>
+                                <th>Guia</th>
+                                <th>Cliente</th>
+                                <th>Direccion</th>
+                                <th>Producto</th>
+                                <th>Recaudo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaPedidos"></tbody>
+                    </table>
+                </div>
+                
+                <!-- Vista de tarjetas para móvil -->
+                <div class="cards-container" id="cardsPedidos"></div>
+            </div>
+            
+            <!-- Panel de Ganancias -->
+            <div class="panel-ganancias" id="panelGanancias">
+                <div class="ganancias-header">
+                    <div class="ganancias-filtros">
+                        <button class="filtro-btn active" data-filtro="dia">Hoy</button>
+                        <button class="filtro-btn" data-filtro="semana">Semana</button>
+                        <button class="filtro-btn" data-filtro="mes">Mes</button>
+                        <button class="filtro-btn" data-filtro="año">Año</button>
+                    </div>
+                </div>
+                
+                <div class="ganancias-resumen" id="gananciasResumen">
+                    <div class="resumen-card">
+                        <div class="numero" id="totalPedidos">0</div>
+                        <div class="label">Pedidos Entregados</div>
+                    </div>
+                    <div class="resumen-card">
+                        <div class="numero" id="promedioGanancia">$0</div>
+                        <div class="label">Promedio por Pedido</div>
+                    </div>
+                    <div class="resumen-card total">
+                        <div class="numero" id="totalGanancia">$0</div>
+                        <div class="label">Ganancia Total</div>
+                    </div>
+                </div>
+                
+                <div class="ganancias-lista" id="gananciasLista">
+                    <!-- Se llena dinámicamente -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal" id="novedadModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Registrar novedad</h3>
+                <button class="btn btn-danger" id="cerrarNovedad">Cerrar</button>
+            </div>
+            <div>
+                <textarea id="novedadTexto" placeholder="Describe la novedad..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancelarNovedad">Cancelar</button>
+                <button class="btn btn-primary" id="guardarNovedad"><i class="fas fa-save"></i> Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/mensajero.js"></script>
+</body>
+</html>

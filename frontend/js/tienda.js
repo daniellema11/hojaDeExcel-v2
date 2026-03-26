@@ -1126,82 +1126,175 @@ class TiendaManager {
     // ===== RENDERIZADO DE TABLA =====
     renderizarTabla() {
         const tbody = document.getElementById('pedidosTableBody');
-        if (!tbody) return;
+        const cardsContainer = document.getElementById('cardsPedidosMobile');
         
         const inicio = (this.paginaActual - 1) * this.pedidosPorPagina;
         const fin = inicio + this.pedidosPorPagina;
         const pedidosPagina = this.pedidosFiltrados.slice(inicio, fin);
         
-        if (pedidosPagina.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="9">
-                        <div class="empty-state">
-                            <div class="icon">📭</div>
-                            <h4>No se encontraron pedidos</h4>
-                            <p>Intenta ajustar los filtros de búsqueda</p>
-                        </div>
-                    </td>
-                </tr>
-            `;
-            return;
+        // Renderizar tabla (desktop)
+        if (tbody) {
+            if (pedidosPagina.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state">
+                                <div class="icon">📭</div>
+                                <h4>No se encontraron pedidos</h4>
+                                <p>Intenta ajustar los filtros de búsqueda</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = pedidosPagina.map(pedido => this.renderizarFilaPedido(pedido)).join('');
+            }
         }
         
-        tbody.innerHTML = pedidosPagina.map(pedido => {
-            const anulacionEstado = (pedido.anulacion_estado || '').toLowerCase();
-            const puedeAnular = this.puedeSolicitarAnulacion(pedido);
-            const anulacionBadge = anulacionEstado
-                ? `<span class="anulacion-status ${anulacionEstado}"><i class="fas fa-info-circle"></i> ${this.formatearEstadoAnulacion(anulacionEstado)}</span>`
-                : '';
+        // Renderizar cards (móvil)
+        if (cardsContainer) {
+            if (pedidosPagina.length === 0) {
+                cardsContainer.innerHTML = `
+                    <div class="card-mobile-empty">
+                        <i class="fas fa-inbox"></i>
+                        <p>No se encontraron pedidos</p>
+                    </div>
+                `;
+            } else {
+                cardsContainer.innerHTML = pedidosPagina.map(pedido => this.renderizarCardPedido(pedido)).join('');
+            }
+        }
+    }
+    
+    renderizarFilaPedido(pedido) {
+        const anulacionEstado = (pedido.anulacion_estado || '').toLowerCase();
+        const puedeAnular = this.puedeSolicitarAnulacion(pedido);
+        const anulacionBadge = anulacionEstado
+            ? `<span class="anulacion-status ${anulacionEstado}"><i class="fas fa-info-circle"></i> ${this.formatearEstadoAnulacion(anulacionEstado)}</span>`
+            : '';
 
-            const botonAnulacion = puedeAnular
-                ? `<button class="btn-solicitar-anulacion" data-pedido-id="${pedido.id}">
-                        <i class="fas fa-ban"></i> Solicitar anulación
-                   </button>`
-                : '';
+        const botonAnulacion = puedeAnular
+            ? `<button class="btn-solicitar-anulacion" data-pedido-id="${pedido.id}">
+                    <i class="fas fa-ban"></i> Solicitar anulación
+               </button>`
+            : '';
 
-            return `
-            <tr>
-                <td>
-                    <strong>#${pedido.id}</strong>
-                    ${pedido.guia ? `<br><small style="color: #667eea;">${pedido.guia}</small>` : ''}
-                </td>
-                <td>
-                    <div class="cliente-info">
-                        <span class="cliente-nombre">${pedido.cliente || 'N/A'}</span>
-                        <span class="cliente-celular">${pedido.celular || ''}</span>
+        return `
+        <tr>
+            <td>
+                <strong>#${pedido.id}</strong>
+                ${pedido.guia ? `<br><small style="color: #667eea;">${pedido.guia}</small>` : ''}
+            </td>
+            <td>
+                <div class="cliente-info">
+                    <span class="cliente-nombre">${pedido.cliente || 'N/A'}</span>
+                    <span class="cliente-celular">${pedido.celular || ''}</span>
+                </div>
+            </td>
+            <td>
+                <div style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${pedido.producto || ''}">
+                    ${pedido.producto || 'N/A'}
+                </div>
+            </td>
+            <td>${pedido.ciudad_nombre || 'N/A'}</td>
+            <td>
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                    <span><strong>Recaudo:</strong> $${parseFloat(pedido.recaudo || 0).toLocaleString()}</span>
+                    <span style="font-size: 0.8rem; color: #636e72;">Domi: $${parseFloat(pedido.valor_domicilio || 0).toLocaleString()}</span>
+                    <span style="font-size: 0.85rem; color: #00b894; font-weight: bold;">A Pagar: $${parseFloat(pedido.total_pagar || (parseFloat(pedido.recaudo || 0) - parseFloat(pedido.valor_domicilio || 0))).toLocaleString()}</span>
+                </div>
+            </td>
+            <td>
+                <span class="estado-badge estado-${pedido.estado}">${this.formatearEstado(pedido.estado)}</span>
+            </td>
+            <td>${this.formatearFecha(pedido.fecha_subida)}</td>
+            <td>${pedido.programacion ? this.formatearFecha(pedido.programacion) : '-'}</td>
+            <td>
+                <div class="acciones-pedido">
+                    <button class="btn-ver-detalle" data-pedido-id="${pedido.id}">
+                        <i class="fas fa-eye"></i> Ver
+                    </button>
+                    ${botonAnulacion}
+                    ${anulacionBadge}
+                </div>
+            </td>
+        </tr>
+    `;
+    }
+    
+    renderizarCardPedido(pedido) {
+        // Debug temporal para ver datos
+        console.log('📦 Datos pedido card:', {
+            id: pedido.id,
+            cliente: pedido.cliente,
+            celular: pedido.celular,
+            direccion: pedido.direccion,
+            ciudad_nombre: pedido.ciudad_nombre,
+            producto: pedido.producto
+        });
+        
+        const recaudo = parseFloat(pedido.recaudo || 0);
+        const domicilio = parseFloat(pedido.valor_domicilio || 0);
+        const aPagar = parseFloat(pedido.total_pagar || (recaudo - domicilio));
+        
+        return `
+        <div class="pedido-card-mobile estado-${pedido.estado}">
+            <div class="card-mobile-header">
+                <div class="card-mobile-guia">
+                    #${pedido.guia || pedido.id}
+                    <small>${pedido.guia ? pedido.guia : ''}</small>
+                </div>
+                <span class="estado-badge estado-${pedido.estado}">${this.formatearEstado(pedido.estado)}</span>
+            </div>
+            <div class="card-mobile-body">
+                <div class="card-mobile-row">
+                    <i class="fas fa-user"></i>
+                    <span style="color: #1f2937 !important; display: inline !important;"><strong>${pedido.cliente || 'N/A'}</strong></span>
+                </div>
+                <div class="card-mobile-row">
+                    <i class="fas fa-phone"></i>
+                    <span style="color: #374151 !important; display: inline !important;">${pedido.celular || pedido.telefono || 'Sin teléfono'}</span>
+                </div>
+                <div class="card-mobile-row">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span style="color: #374151 !important; display: inline !important;">${pedido.direccion || 'Sin dirección'}</span>
+                </div>
+                <div class="card-mobile-row">
+                    <i class="fas fa-city"></i>
+                    <span style="color: #374151 !important; display: inline !important;">${pedido.ciudad_nombre || pedido.ciudad || 'N/A'}</span>
+                </div>
+                <div class="card-mobile-row">
+                    <i class="fas fa-box"></i>
+                    <span style="color: #374151 !important; display: inline !important;">${pedido.producto || 'Sin producto'}</span>
+                </div>
+                ${pedido.observaciones ? `
+                <div class="card-mobile-row">
+                    <i class="fas fa-comment"></i>
+                    <span style="color: #374151 !important; display: inline !important;">${pedido.observaciones}</span>
+                </div>
+                ` : ''}
+                <div class="card-mobile-valores">
+                    <div class="card-mobile-valor recaudo">
+                        <label>Recaudo</label>
+                        <span>$${recaudo.toLocaleString()}</span>
                     </div>
-                </td>
-                <td>
-                    <div style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${pedido.producto || ''}">
-                        ${pedido.producto || 'N/A'}
+                    <div class="card-mobile-valor domicilio">
+                        <label>Domicilio</label>
+                        <span>$${domicilio.toLocaleString()}</span>
                     </div>
-                </td>
-                <td>${pedido.ciudad_nombre || 'N/A'}</td>
-                <td>
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span><strong>Recaudo:</strong> $${parseFloat(pedido.recaudo || 0).toLocaleString()}</span>
-                        <span style="font-size: 0.8rem; color: #636e72;">Domi: $${parseFloat(pedido.valor_domicilio || 0).toLocaleString()}</span>
-                        <span style="font-size: 0.85rem; color: #00b894; font-weight: bold;">A Pagar: $${parseFloat(pedido.total_pagar || (parseFloat(pedido.recaudo || 0) - parseFloat(pedido.valor_domicilio || 0))).toLocaleString()}</span>
+                    <div class="card-mobile-valor pagar">
+                        <label>A Pagar</label>
+                        <span>$${aPagar.toLocaleString()}</span>
                     </div>
-                </td>
-                <td>
-                    <span class="estado-badge estado-${pedido.estado}">${this.formatearEstado(pedido.estado)}</span>
-                </td>
-                <td>${this.formatearFecha(pedido.fecha_subida)}</td>
-                <td>${pedido.programacion ? this.formatearFecha(pedido.programacion) : '-'}</td>
-                <td>
-                    <div class="acciones-pedido">
-                        <button class="btn-ver-detalle" data-pedido-id="${pedido.id}">
-                            <i class="fas fa-eye"></i> Ver
-                        </button>
-                        ${botonAnulacion}
-                        ${anulacionBadge}
-                    </div>
-                </td>
-            </tr>
-        `;
-        }).join('');
+                </div>
+            </div>
+            <div class="card-mobile-footer">
+                <button class="btn-ver-detalle" data-pedido-id="${pedido.id}">
+                    <i class="fas fa-eye"></i> Ver Detalle
+                </button>
+            </div>
+        </div>
+    `;
     }
     
     // ===== PAGINACIÓN =====
@@ -3797,9 +3890,11 @@ class TiendaManager {
     
     async cargarMisProductos() {
         const tbody = document.getElementById('productosGrid');
+        const cardsContainer = document.getElementById('productosCardsMobile');
         if (!tbody) return;
         
         tbody.innerHTML = '<tr><td colspan="7" class="productos-empty-row"><i class="fas fa-spinner fa-spin"></i> Cargando productos...</td></tr>';
+        if (cardsContainer) cardsContainer.innerHTML = '<div style="text-align:center;padding:20px;"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>';
         
         try {
             const response = await fetch('http://localhost:3000/api/productos', {
@@ -3818,14 +3913,28 @@ class TiendaManager {
                         <small>Crea tu primer producto para comenzar</small>
                     </td></tr>
                 `;
+                if (cardsContainer) {
+                    cardsContainer.innerHTML = `
+                        <div style="text-align:center;padding:30px;color:#666;">
+                            <i class="fas fa-box-open" style="font-size:2rem;margin-bottom:10px;"></i>
+                            <p>No tienes productos registrados</p>
+                        </div>
+                    `;
+                }
                 return;
             }
             
             tbody.innerHTML = productos.map(p => this.renderProductoRow(p)).join('');
+            if (cardsContainer) {
+                cardsContainer.innerHTML = productos.map(p => this.renderProductoCardMobile(p)).join('');
+            }
             
         } catch (error) {
             console.error('Error cargando productos:', error);
             tbody.innerHTML = '<tr><td colspan="7" class="productos-empty-row"><i class="fas fa-exclamation-triangle"></i> Error cargando productos</td></tr>';
+            if (cardsContainer) {
+                cardsContainer.innerHTML = '<div style="text-align:center;padding:20px;color:#dc2626;"><i class="fas fa-exclamation-triangle"></i> Error cargando productos</div>';
+            }
         }
     }
     
@@ -3924,6 +4033,62 @@ class TiendaManager {
                     <button class="btn-agregar-dropshipping" onclick="tiendaManager.agregarDropshipping(${producto.id})">
                         <i class="fas fa-plus"></i> Agregar
                     </button>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Card para vista móvil de Mis Productos
+    renderProductoCardMobile(producto) {
+        const stockTotal = parseInt(producto.stock_total) || 0;
+        const stockBodegas = producto.stock_bodegas || [];
+        const fotoUrl = producto.foto_url ? 
+            `http://localhost:3000${producto.foto_url}` : '';
+        
+        let stockBodegasHtml = '';
+        if (stockBodegas.length > 0 && stockBodegas[0]?.bodega_id) {
+            stockBodegasHtml = stockBodegas.map(b => `
+                <span style="font-size:0.75rem;">${b.bodega_nombre}: <strong style="color:${b.cantidad > 0 ? '#059669' : '#dc2626'}">${b.cantidad}</strong></span>
+            `).join(' | ');
+        }
+        
+        return `
+            <div class="producto-card-mobile" data-producto-id="${producto.id}">
+                <div class="producto-header">
+                    ${fotoUrl 
+                        ? `<img class="producto-imagen" src="${fotoUrl}" alt="${producto.nombre}">` 
+                        : `<div class="producto-imagen" style="display:flex;align-items:center;justify-content:center;"><i class="fas fa-box" style="font-size:1.5rem;color:#9ca3af;"></i></div>`
+                    }
+                    <div class="producto-info">
+                        <div class="producto-nombre">${producto.nombre}</div>
+                        <div class="producto-descripcion">${producto.caracteristicas || 'Sin descripción'}</div>
+                    </div>
+                </div>
+                <div class="producto-datos">
+                    <div class="dato-item">
+                        <div class="dato-label">Costo</div>
+                        <div class="dato-valor">$${this.formatearNumero(producto.costo)}</div>
+                    </div>
+                    <div class="dato-item">
+                        <div class="dato-label">Precio Venta</div>
+                        <div class="dato-valor" style="color:#059669;">$${this.formatearNumero(producto.precio_cliente)}</div>
+                    </div>
+                    <div class="dato-item">
+                        <div class="dato-label">Stock Total</div>
+                        <div class="dato-valor" style="color:${stockTotal > 0 ? '#059669' : '#dc2626'}">${stockTotal}</div>
+                    </div>
+                    <div class="dato-item">
+                        <div class="dato-label">Estado</div>
+                        <div class="dato-valor">
+                            <span style="padding:2px 8px;border-radius:10px;font-size:0.75rem;background:${producto.activo ? '#dcfce7' : '#fee2e2'};color:${producto.activo ? '#166534' : '#991b1b'}">
+                                ${producto.activo ? 'Activo' : 'Inactivo'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                ${stockBodegasHtml ? `<div style="font-size:0.8rem;color:#666;margin-bottom:10px;"><i class="fas fa-warehouse"></i> ${stockBodegasHtml}</div>` : ''}
+                <div style="font-size:0.8rem;color:#666;margin-bottom:8px;">
+                    <i class="fas fa-tag"></i> Dropshipping: ${producto.permite_dropshipping ? `<span style="color:#059669">Sí - $${this.formatearNumero(producto.precio_dropshipping)}</span>` : '<span style="color:#9ca3af">No</span>'}
                 </div>
             </div>
         `;
@@ -4086,10 +4251,12 @@ class TiendaManager {
         const filtroProducto = document.getElementById('filtroProductoHistorial')?.value;
         const filtroBodega = document.getElementById('filtroBodegaHistorial')?.value;
         const tbody = document.getElementById('inventarioHistorial');
+        const cardsContainer = document.getElementById('inventarioCardsMobile');
         
         if (!tbody) return;
         
         tbody.innerHTML = '<tr><td colspan="6" class="inventario-empty"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>';
+        if (cardsContainer) cardsContainer.innerHTML = '<div style="text-align:center;padding:20px;"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>';
         
         try {
             let url = `http://localhost:3000/api/productos/inventario/movimientos?limite=200`;
@@ -4106,6 +4273,9 @@ class TiendaManager {
             
             if (this.movimientosInventario.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" class="inventario-empty"><i class="fas fa-inbox"></i> Sin movimientos registrados</td></tr>';
+                if (cardsContainer) {
+                    cardsContainer.innerHTML = '<div style="text-align:center;padding:30px;color:#666;"><i class="fas fa-inbox" style="font-size:2rem;margin-bottom:10px;"></i><p>Sin movimientos registrados</p></div>';
+                }
                 return;
             }
             
@@ -4120,10 +4290,44 @@ class TiendaManager {
                 </tr>
             `).join('');
             
+            // Renderizar cards para móvil
+            if (cardsContainer) {
+                cardsContainer.innerHTML = this.movimientosInventario.map(m => this.renderInventarioCardMobile(m)).join('');
+            }
+            
         } catch (error) {
             console.error('Error cargando movimientos:', error);
             tbody.innerHTML = '<tr><td colspan="6" class="inventario-empty"><i class="fas fa-exclamation-triangle"></i> Error cargando movimientos</td></tr>';
+            if (cardsContainer) {
+                cardsContainer.innerHTML = '<div style="text-align:center;padding:20px;color:#dc2626;"><i class="fas fa-exclamation-triangle"></i> Error cargando</div>';
+            }
         }
+    }
+    
+    renderInventarioCardMobile(mov) {
+        const fecha = new Date(mov.fecha);
+        const fechaStr = fecha.toLocaleDateString('es-CO');
+        const horaStr = fecha.toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit'});
+        const esEntrada = mov.tipo === 'entrada';
+        
+        return `
+            <div class="inventario-card-mobile">
+                <div class="inv-header">
+                    <span class="inv-fecha"><i class="fas fa-calendar"></i> ${fechaStr} ${horaStr}</span>
+                    <span class="inv-tipo ${esEntrada ? 'entrada' : 'salida'}">
+                        <i class="fas fa-${esEntrada ? 'arrow-down' : 'arrow-up'}"></i> ${mov.tipo.toUpperCase()}
+                    </span>
+                </div>
+                <div class="inv-producto"><i class="fas fa-box"></i> ${mov.producto_nombre || '-'}</div>
+                <div class="inv-detalle">
+                    <span><i class="fas fa-warehouse"></i> ${mov.bodega_nombre || '-'}</span>
+                    <span class="inv-cantidad" style="color:${esEntrada ? '#059669' : '#dc2626'}">
+                        ${esEntrada ? '+' : '-'}${mov.cantidad}
+                    </span>
+                    <span class="inv-stock">Stock: <strong>${mov.stock_nuevo}</strong></span>
+                </div>
+            </div>
+        `;
     }
     
     async cargarFiltrosHistorial() {

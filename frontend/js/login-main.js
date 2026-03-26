@@ -61,6 +61,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Redireccionar según tipo de usuario
                     if (userData.tipo === 'tienda') {
                         window.location.href = 'tienda.html';
+                    } else if (userData.tipo === 'mensajero') {
+                        window.location.href = 'mensajero.html';
                     } else {
                         window.location.href = 'dashboard.html';
                     }
@@ -127,6 +129,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (data.tipo === 'tienda') {
                         console.log('🏪 Redirigiendo a interfaz de tienda');
                         window.location.href = 'tienda.html';
+                    } else if (data.tipo === 'mensajero') {
+                        console.log('🛵 Redirigiendo a interfaz de mensajero');
+                        window.location.href = 'mensajero.html';
                     } else {
                         console.log('🏢 Redirigiendo a interfaz admin/bodega');
                         window.location.href = 'dashboard.html';

@@ -72,6 +72,22 @@ router.post('/login', async (req, res) => {
                 console.log('🏪 Usuario tienda encontrado');
             }
         }
+
+        if (!usuario) {
+            const resultMensajero = await db.query(`
+                SELECT m.id, m.email, m.password_hash, m.nombre, m.cedula, m.telefono,
+                       m.bodega_id, m.activo, m.password_temporal, b.nombre as bodega_nombre
+                FROM mensajeros m
+                LEFT JOIN usuariosbodega b ON m.bodega_id = b.id
+                WHERE m.email = $1 AND m.activo = true
+            `, [email]);
+
+            if (resultMensajero.rows.length > 0) {
+                usuario = resultMensajero.rows[0];
+                tipoUsuario = 'mensajero';
+                console.log('🛵 Usuario mensajero encontrado');
+            }
+        }
         
         if (!usuario) {
             return res.status(401).json({ error: 'Credenciales inválidas' });
@@ -98,6 +114,12 @@ router.post('/login', async (req, res) => {
             await db.query(`
                 UPDATE usuario_tienda 
                 SET ultimo_acceso = NOW() 
+                WHERE id = $1
+            `, [usuario.id]);
+        } else if (tipoUsuario === 'mensajero') {
+            await db.query(`
+                UPDATE mensajeros
+                SET ultimo_login = NOW()
                 WHERE id = $1
             `, [usuario.id]);
         } else {
@@ -135,7 +157,11 @@ router.post('/login', async (req, res) => {
             es_admin: usuario.es_admin === true,
             tipo: tipoUsuario,
             cedula_nit: usuario.cedula_nit || null,
-            requiere_cambio_password: usuario.password_temporal === true
+            requiere_cambio_password: usuario.password_temporal === true,
+            bodega_id: usuario.bodega_id || null,
+            bodega_nombre: usuario.bodega_nombre || null,
+            telefono: usuario.telefono || null,
+            cedula: usuario.cedula || null
         }, JWT_SECRET, { expiresIn: '24h' });
         
         res.json({
@@ -151,7 +177,11 @@ router.post('/login', async (req, res) => {
                 es_admin: usuario.es_admin === true,
                 tipo: tipoUsuario,
                 cedula_nit: usuario.cedula_nit || null,
-                requiere_cambio_password: usuario.password_temporal === true
+                requiere_cambio_password: usuario.password_temporal === true,
+                bodega_id: usuario.bodega_id || null,
+                bodega_nombre: usuario.bodega_nombre || null,
+                telefono: usuario.telefono || null,
+                cedula: usuario.cedula || null
             }
         });
         
@@ -208,6 +238,20 @@ router.post('/forgot-password', async (req, res) => {
                 usuario = resultTienda.rows[0];
                 tabla = 'usuario_tienda';
                 campoEmail = 'correo';
+            }
+        }
+
+        if (!usuario) {
+            const resultMensajero = await db.query(`
+                SELECT id, email, nombre
+                FROM mensajeros
+                WHERE email = $1 AND activo = true
+            `, [email]);
+
+            if (resultMensajero.rows.length > 0) {
+                usuario = resultMensajero.rows[0];
+                tabla = 'mensajeros';
+                campoEmail = 'email';
             }
         }
 

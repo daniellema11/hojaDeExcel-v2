@@ -21,6 +21,7 @@ const novedadesRoutes = require('./routes/novedades');
 const retirosRoutes = require('./routes/retiros');
 const mensajesRoutes = require('./routes/mensajes');
 const productosRoutes = require('./routes/productos');
+const mensajerosRoutes = require('./routes/mensajeros');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -66,6 +67,7 @@ app.use('/api/novedades', novedadesRoutes);
 app.use('/api/retiros', retirosRoutes);
 app.use('/api/mensajes', mensajesRoutes);
 app.use('/api/productos', productosRoutes);
+app.use('/api/mensajeros', mensajerosRoutes);
 
 // Servir archivos de uploads (fotos de productos)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));

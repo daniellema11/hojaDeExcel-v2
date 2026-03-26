@@ -18,6 +18,8 @@ router.get('/', async (req, res) => {
         b.prefijo_guia as bodega_prefijo,
         t.nombre_comercial as tienda_nombre,
         t.cedula_nit as tienda_cedula,
+        m.id as mensajero_id,
+        m.nombre as mensajero_nombre,
         an.anulacion_id,
         an.anulacion_estado,
         an.anulacion_motivo,
@@ -27,6 +29,7 @@ router.get('/', async (req, res) => {
       LEFT JOIN ciudades_flete c ON p.id_Ciudad = c.id_Ciudad
       LEFT JOIN usuariosBodega b ON c.bodega_id = b.id
       LEFT JOIN usuario_tienda t ON p.tienda_id = t.id
+      LEFT JOIN mensajeros m ON p.mensajero_id = m.id
       LEFT JOIN LATERAL (
         SELECT 
           pa.id AS anulacion_id,
@@ -192,7 +195,7 @@ router.get('/dashboard/stats', async (req, res) => {
     let retirosValor = 0;
     try {
       const retirosResult = await db.query(`
-        SELECT COUNT(*) as cantidad, COALESCE(SUM(monto), 0) as valor 
+        SELECT COUNT(*) as cantidad, COALESCE(SUM(valor), 0) as valor
         FROM retiros WHERE estado = 'pendiente'
       `);
       retirosPendientes = parseInt(retirosResult.rows[0]?.cantidad || 0);
@@ -213,8 +216,16 @@ router.get('/dashboard/stats', async (req, res) => {
     let saldoTiendas = 0;
     try {
       const tiendasResult = await db.query(`
-        SELECT COUNT(*) as cantidad, COALESCE(SUM(saldo_actual), 0) as saldo
-        FROM usuario_tienda WHERE activo = true
+        SELECT COUNT(*) as cantidad, COALESCE(SUM(w.saldo_actual), 0) as saldo
+        FROM usuario_tienda t
+        LEFT JOIN (
+          SELECT DISTINCT ON (tienda_id)
+            tienda_id,
+            saldo_nuevo as saldo_actual
+          FROM wallet_movimientos
+          ORDER BY tienda_id, fecha DESC, id DESC
+        ) w ON t.id = w.tienda_id
+        WHERE t.estado = true
       `);
       tiendasActivas = parseInt(tiendasResult.rows[0]?.cantidad || 0);
       saldoTiendas = parseFloat(tiendasResult.rows[0]?.saldo || 0);
@@ -224,9 +235,12 @@ router.get('/dashboard/stats', async (req, res) => {
     let walletAdmin = 0;
     try {
       const walletResult = await db.query(`
-        SELECT COALESCE(saldo, 0) as saldo FROM wallet_admin LIMIT 1
+        SELECT saldo_nuevo as saldo_actual
+        FROM admin_wallet_movimientos
+        ORDER BY fecha DESC, id DESC
+        LIMIT 1
       `);
-      walletAdmin = parseFloat(walletResult.rows[0]?.saldo || 0);
+      walletAdmin = parseFloat(walletResult.rows[0]?.saldo_actual || 0);
     } catch (e) { /* tabla puede no existir */ }
     
     // Usar pedidos del mes actual para promedio si no hay historial
@@ -1054,12 +1068,12 @@ router.put('/:id', async (req, res) => {
     const { id } = req.params;
     const {
       guia, cliente, celular, direccion, producto, recaudo,
-      valor_domicilio, total_pagar, programacion, color_tag, observaciones, estado
+      valor_domicilio, total_pagar, programacion, color_tag, observaciones, estado, mensajero_id
     } = req.body;
 
     // Obtener estado anterior y datos del flete retenido para el historial
     const pedidoAnteriorResult = await db.query(
-      'SELECT estado, flete_retenido, monto_flete_retenido, tienda_id FROM pedidos WHERE id = $1',
+      'SELECT estado, flete_retenido, monto_flete_retenido, tienda_id, mensajero_id FROM pedidos WHERE id = $1',
       [id]
     );
 
@@ -1069,22 +1083,24 @@ router.put('/:id', async (req, res) => {
 
     const pedidoAnterior = pedidoAnteriorResult.rows[0];
     const estadoAnterior = pedidoAnterior.estado;
+    const mensajeroAnteriorId = pedidoAnterior.mensajero_id;
 
     const query = `
       UPDATE pedidos SET
         guia = $1, cliente = $2, celular = $3, direccion = $4, producto = $5,
         recaudo = $6, valor_domicilio = $7, total_pagar = $8, programacion = $9,
         color_tag = $10, observaciones = $11, estado = $12::varchar, 
+        mensajero_id = $13,
         fecha_cambio_estado = CASE WHEN estado != $12::varchar THEN CURRENT_TIMESTAMP ELSE fecha_cambio_estado END,
         updated_at = CURRENT_TIMESTAMP
-      WHERE id = $13
+      WHERE id = $14
       RETURNING *
     `;
 
     const result = await db.query(query, [
       guia, cliente, celular, direccion, producto, recaudo, 
       valor_domicilio, total_pagar, programacion, color_tag, 
-      observaciones, estado, id
+      observaciones, estado, mensajero_id || null, id
     ]);
 
     // Registrar cambio de estado en historial si cambió
@@ -1131,6 +1147,34 @@ router.put('/:id', async (req, res) => {
 
         console.log(`🔓 Flete liberado: $${pedidoAnterior.monto_flete_retenido} para pedido ${id} (estado: ${estado})`);
       }
+    }
+
+    // Registrar cambio de mensajero en historial si cambió
+    if (String(mensajeroAnteriorId || '') !== String(mensajero_id || '')) {
+      // Obtener nombres de mensajeros para el historial
+      let mensajeroAnteriorNombre = 'Sin asignar';
+      let mensajeroNuevoNombre = 'Sin asignar';
+      
+      if (mensajeroAnteriorId) {
+        const anteriorResult = await db.query('SELECT nombre FROM mensajeros WHERE id = $1', [mensajeroAnteriorId]);
+        if (anteriorResult.rows.length > 0) {
+          mensajeroAnteriorNombre = anteriorResult.rows[0].nombre;
+        }
+      }
+      
+      if (mensajero_id) {
+        const nuevoResult = await db.query('SELECT nombre FROM mensajeros WHERE id = $1', [mensajero_id]);
+        if (nuevoResult.rows.length > 0) {
+          mensajeroNuevoNombre = nuevoResult.rows[0].nombre;
+        }
+      }
+
+      await db.query(
+        `INSERT INTO historial_estados (pedido_id, estado_anterior, estado_nuevo, usuario)
+         VALUES ($1, $2, $3, $4)`,
+        [id, `Mensajero: ${mensajeroAnteriorNombre}`, `Mensajero: ${mensajeroNuevoNombre}`, 'Reasignación']
+      );
+      console.log(`🏍️ Cambio de mensajero: ${mensajeroAnteriorNombre} → ${mensajeroNuevoNombre} para pedido ${id}`);
     }
 
     res.json(result.rows[0]);
